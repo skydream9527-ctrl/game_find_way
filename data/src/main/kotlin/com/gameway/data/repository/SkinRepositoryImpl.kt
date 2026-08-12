@@ -3,13 +3,12 @@ package com.gameway.data.repository
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
-import androidx.datastore.preferences.preferencesDataStore
 import com.gameway.data.local.DataStoreManager
+import com.gameway.data.local.DataStoreManager.Keys
+import com.gameway.data.local.skinDataStore
 import com.gameway.domain.model.Skin
 import com.gameway.domain.repository.SkinRepository
 import kotlinx.coroutines.flow.first
-
-private val Context.skinDataStore: DataStore<Preferences> by preferencesDataStore(name = "skins")
 
 class SkinRepositoryImpl(
     private val context: Context,
@@ -33,16 +32,16 @@ class SkinRepositoryImpl(
         dataStoreManager.edit { prefs ->
             val current = getOwnedSkinIds(prefs).toMutableSet()
             current.add(skinId)
-            prefs[DataStoreManager.Keys.OWNED_SKINS] = current.joinToString(",")
+            prefs[Keys.OWNED_SKINS] = current.joinToString(",")
         }
     }
 
     override suspend fun equipSkin(skinId: String) {
-        dataStoreManager.save(DataStoreManager.Keys.EQUIPPED_SKIN, skinId)
+        dataStoreManager.save(Keys.EQUIPPED_SKIN, skinId)
     }
 
     override suspend fun getEquippedSkin(): Skin? {
-        val equippedId = dataStoreManager.getOnce(DataStoreManager.Keys.EQUIPPED_SKIN, "")
+        val equippedId = dataStoreManager.getOnce(Keys.EQUIPPED_SKIN, "")
         return if (equippedId.isNotEmpty()) {
             getAllSkins().find { it.id == equippedId }
         } else {
@@ -56,26 +55,26 @@ class SkinRepositoryImpl(
     }
 
     override suspend fun getPlayerCoins(): Int {
-        return dataStoreManager.getOnce(DataStoreManager.Keys.TOTAL_COINS, 0)
+        return dataStoreManager.getOnce(Keys.TOTAL_COINS, 0)
     }
 
     override suspend fun deductCoins(amount: Int) {
         dataStoreManager.edit { prefs ->
-            val current = prefs[DataStoreManager.Keys.TOTAL_COINS] ?: 0
-            prefs[DataStoreManager.Keys.TOTAL_COINS] = (current - amount).coerceAtLeast(0)
+            val current = prefs[Keys.TOTAL_COINS] ?: 0
+            prefs[Keys.TOTAL_COINS] = (current - amount).coerceAtLeast(0)
         }
     }
 
     override suspend fun purchaseSkinWithCoins(skinId: String, price: Int): Boolean {
         var success = false
         dataStoreManager.edit { prefs ->
-            val currentCoins = prefs[DataStoreManager.Keys.TOTAL_COINS] ?: 0
+            val currentCoins = prefs[Keys.TOTAL_COINS] ?: 0
             if (currentCoins < price) return@edit
             val owned = getOwnedSkinIds(prefs).toMutableSet()
             if (owned.contains(skinId)) return@edit
             owned.add(skinId)
-            prefs[DataStoreManager.Keys.TOTAL_COINS] = currentCoins - price
-            prefs[DataStoreManager.Keys.OWNED_SKINS] = owned.joinToString(",")
+            prefs[Keys.TOTAL_COINS] = currentCoins - price
+            prefs[Keys.OWNED_SKINS] = owned.joinToString(",")
             success = true
         }
         return success
@@ -83,14 +82,14 @@ class SkinRepositoryImpl(
 
     private suspend fun getOwnedSkinIds(): Set<String> {
         // 優先讀新位置；若為空嘗試從舊 skinDataStore 遷移
-        val fromNew = dataStoreManager.getOnce(DataStoreManager.Keys.OWNED_SKINS, "")
+        val fromNew = dataStoreManager.getOnce(Keys.OWNED_SKINS, "")
         if (fromNew.isNotEmpty()) return fromNew.split(",").filter { it.isNotBlank() }.toSet()
-        val legacy = legacySkinDataStore.data.first()["owned_skins"]
+        val legacy = legacySkinDataStore.data.first()[Keys.LEGACY_OWNED_SKINS]
         return legacy?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
     }
 
     private fun getOwnedSkinIds(prefs: MutablePreferences): Set<String> {
-        val stored = prefs[DataStoreManager.Keys.OWNED_SKINS] ?: return emptySet()
+        val stored = prefs[Keys.OWNED_SKINS] ?: return emptySet()
         return stored.split(",").filter { it.isNotBlank() }.toSet()
     }
 }

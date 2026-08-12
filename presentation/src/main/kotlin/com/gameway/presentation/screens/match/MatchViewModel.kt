@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.gameway.domain.model.Friend
 import com.gameway.domain.model.Match
 import com.gameway.domain.model.MatchResult
+import com.gameway.domain.repository.SettingsRepository
 import com.gameway.domain.usecase.AcceptMatchUseCase
 import com.gameway.domain.usecase.CreateMatchUseCase
 import com.gameway.domain.usecase.GetFriendsUseCase
@@ -20,8 +21,9 @@ data class MatchUiState(
     val pendingMatches: List<Match> = emptyList(),
     val activeMatches: List<Match> = emptyList(),
     val friends: List<Friend> = emptyList(),
-    val currentPlayerId: String = "local_player",
-    val currentPlayerName: String = "我",
+    // 由 SettingsRepository 注入的持久化玩家身分；空字串表示尚未載入完成。
+    val currentPlayerId: String = "",
+    val currentPlayerName: String = "",
     val isLoading: Boolean = false,
     val showCreateDialog: Boolean = false,
     val matchResult: MatchResult? = null,
@@ -35,14 +37,25 @@ class MatchViewModel(
     private val acceptMatchUseCase: AcceptMatchUseCase,
     private val submitScoreUseCase: SubmitScoreUseCase,
     private val getFriendsUseCase: GetFriendsUseCase,
-    private val getLeaderboardUseCase: GetLeaderboardUseCase
+    private val getLeaderboardUseCase: GetLeaderboardUseCase,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MatchUiState())
     val uiState: StateFlow<MatchUiState> = _uiState.asStateFlow()
 
     init {
-        loadMatches()
+        viewModelScope.launch {
+            // 先載入玩家身分：playerId 首次讀取時由 SettingsRepository 自動生成並持久化。
+            // 取代先前硬編碼的 "local_player" / "我"，避免對戰系統無法識別本地玩家。
+            settingsRepository.getSettings().getOrNull()?.let { s ->
+                _uiState.value = _uiState.value.copy(
+                    currentPlayerId = s.playerId,
+                    currentPlayerName = s.playerName
+                )
+            }
+            loadMatches()
+        }
     }
 
     fun loadMatches() {

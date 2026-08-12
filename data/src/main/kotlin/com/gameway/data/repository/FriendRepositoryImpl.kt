@@ -1,24 +1,20 @@
 package com.gameway.data.repository
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
-import androidx.datastore.preferences.preferencesDataStore
+import com.gameway.data.local.DataStoreManager.Keys
+import com.gameway.data.local.friendDataStore
 import com.gameway.domain.model.Friend
 import com.gameway.domain.repository.FriendRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-private val Context.friendDataStore: DataStore<Preferences> by preferencesDataStore(name = "friends")
-
 class FriendRepositoryImpl(
     private val context: Context
 ) : FriendRepository {
-
-    private object Keys {
-        val FRIENDS = stringPreferencesKey("friends_list")
-    }
 
     private val dataStore: DataStore<Preferences>
         get() = context.friendDataStore
@@ -71,7 +67,12 @@ class FriendRepositoryImpl(
         return try {
             Json.decodeFromString(json)
         } catch (e: Exception) {
+            Log.w(TAG, "Failed to decode friends list, returning empty", e)
             emptyList()
         }
+    }
+
+    private companion object {
+        const val TAG = "FriendRepository"
     }
 }

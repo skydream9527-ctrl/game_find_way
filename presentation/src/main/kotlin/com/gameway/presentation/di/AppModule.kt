@@ -81,7 +81,7 @@ val presentationModule = module {
     viewModel { ChapterSelectViewModel(get()) }
     viewModel { LevelSelectViewModel(get()) }
     viewModel { FriendViewModel(get(), get(), get(), get()) }
-    viewModel { MatchViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { MatchViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SkinStoreViewModel(get(), get(), get()) }
     viewModel { StatsViewModel(get(), get()) }
     viewModel { SettingsViewModel(get()) }

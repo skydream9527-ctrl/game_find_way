@@ -1,9 +1,11 @@
 package com.gameway.data.repository
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
-import androidx.datastore.preferences.preferencesDataStore
+import com.gameway.data.local.DataStoreManager.Keys
+import com.gameway.data.local.matchDataStore
 import com.gameway.domain.model.Match
 import com.gameway.domain.model.MatchStatus
 import com.gameway.domain.repository.MatchRepository
@@ -11,15 +13,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-private val Context.matchDataStore: DataStore<Preferences> by preferencesDataStore(name = "matches")
-
 class MatchRepositoryImpl(
     private val context: Context
 ) : MatchRepository {
-
-    private object Keys {
-        val MATCHES = stringPreferencesKey("matches_list")
-    }
 
     private val dataStore: DataStore<Preferences>
         get() = context.matchDataStore
@@ -82,7 +78,12 @@ class MatchRepositoryImpl(
         return try {
             Json.decodeFromString(json)
         } catch (e: Exception) {
+            Log.w(TAG, "Failed to decode matches list, returning empty", e)
             emptyList()
         }
+    }
+
+    private companion object {
+        const val TAG = "MatchRepository"
     }
 }

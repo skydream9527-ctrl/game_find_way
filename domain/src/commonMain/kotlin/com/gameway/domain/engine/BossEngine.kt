@@ -9,7 +9,6 @@ object BossEngine {
     private const val PROJECTILE_INTERVAL = 1.5f
     private const val LASER_DURATION = 2f
     private const val DASH_SPEED = 12f
-    private const val SURVIVAL_TIME = 30f
 
     fun update(boss: Boss, character: Character, deltaTime: Float): BossUpdateResult {
         if (!boss.isActive) return BossUpdateResult(boss, emptyList())
@@ -110,10 +109,10 @@ object BossEngine {
     }
 
     fun checkSurvival(survivalTime: Float): Boolean {
-        return survivalTime >= SURVIVAL_TIME
+        return survivalTime >= GameConstants.BOSS_SURVIVAL_TIME
     }
 
-    fun getSurvivalTimeRequired(): Float = SURVIVAL_TIME
+    fun getSurvivalTimeRequired(): Float = GameConstants.BOSS_SURVIVAL_TIME
 }
 
 data class BossUpdateResult(

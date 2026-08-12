@@ -1,29 +1,20 @@
 package com.gameway.data.repository
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
-import androidx.datastore.preferences.preferencesDataStore
+import com.gameway.data.local.DataStoreManager.Keys
+import com.gameway.data.local.leaderboardDataStore
 import com.gameway.domain.model.LeaderboardEntry
 import com.gameway.domain.repository.LeaderboardRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-private val Context.leaderboardDataStore: DataStore<Preferences> by preferencesDataStore(name = "leaderboard")
-
 class LeaderboardRepositoryImpl(
     private val context: Context
 ) : LeaderboardRepository {
-
-    private object Keys {
-        val LEADERBOARD = stringPreferencesKey("leaderboard_entries")
-        val PERSONAL_BEST = stringPreferencesKey("personal_best")
-        val TOTAL_PLAY_TIME = longPreferencesKey("total_play_time")
-        val TOTAL_DEATHS = intPreferencesKey("total_deaths")
-        val HIGHEST_CHAPTER = intPreferencesKey("highest_chapter")
-        val HIGHEST_LEVEL = intPreferencesKey("highest_level")
-    }
 
     private val dataStore: DataStore<Preferences>
         get() = context.leaderboardDataStore
@@ -97,6 +88,7 @@ class LeaderboardRepositoryImpl(
         return try {
             Json.decodeFromString(json)
         } catch (e: Exception) {
+            Log.w(TAG, "Failed to decode leaderboard entries, returning empty", e)
             emptyList()
         }
     }
@@ -106,7 +98,12 @@ class LeaderboardRepositoryImpl(
         return try {
             Json.decodeFromString(json)
         } catch (e: Exception) {
+            Log.w(TAG, "Failed to decode personal best, returning null", e)
             null
         }
+    }
+
+    private companion object {
+        const val TAG = "LeaderboardRepository"
     }
 }

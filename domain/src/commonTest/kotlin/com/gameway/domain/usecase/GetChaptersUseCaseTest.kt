@@ -67,7 +67,7 @@ class GetChaptersUseCaseTest {
     @Test
     fun `returns base chapters when progress fails`() = runBlocking {
         val failingRepo = object : GameProgressRepository {
-            override suspend fun getProgress() = Result.failure(RuntimeException("no prefs"))
+            override suspend fun getProgress(): Result<GameProgress> = Result.failure(RuntimeException("no prefs"))
             override suspend fun saveProgress(progress: GameProgress) = Result.success(Unit)
             override suspend fun updateCoins(amount: Int) = Result.success(Unit)
             override suspend fun completeLevel(chapterId: Int, levelNumber: Int) = Result.success(Unit)

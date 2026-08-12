@@ -5,7 +5,10 @@ data class GameSettings(
     val sfxVolume: Float = 0.8f,
     val vibrate: Boolean = true,
     val language: String = "zh",
-    val playerName: String = "玩家"
+    val playerName: String = "玩家",
+    // 玩家唯一識別：由 SettingsRepository 首次讀取時自動生成並持久化，
+    // 不會透過 saveSettings 覆寫。對戰系統依賴此 ID 識別本地玩家。
+    val playerId: String = ""
 )
 
 interface SettingsRepository {
