@@ -1,5 +1,6 @@
 package com.gameway.domain.usecase
 
+import com.gameway.core.GameConstants
 import com.gameway.domain.model.LeaderboardEntry
 import com.gameway.domain.repository.LeaderboardRepository
 import com.gameway.domain.repository.SettingsRepository
@@ -28,10 +29,13 @@ class SaveScoreUseCase(
         // 從設定檔讀取玩家名稱，避免硬編碼 "Player"
         val playerName = settingsRepository.getSettings().getOrNull()?.playerName ?: "玩家"
 
+        // 完整性校驗：分數必須在合理範圍內，避免異常值（負數、溢出）寫入排行榜
+        val sanitizedScore = score.coerceIn(GameConstants.MIN_SCORE, GameConstants.MAX_SCORE_PER_LEVEL)
+
         val entry = LeaderboardEntry(
             id = UUID.randomUUID().toString(),
             playerName = playerName,
-            highScore = score,
+            highScore = sanitizedScore,
             highestChapter = chapter,
             highestLevel = level,
             totalPlayTime = sessionPlayTimeMs,

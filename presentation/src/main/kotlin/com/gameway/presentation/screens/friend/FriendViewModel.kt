@@ -32,7 +32,31 @@ class FriendViewModel(
     val uiState: StateFlow<FriendUiState> = _uiState.asStateFlow()
 
     init {
-        loadFriends()
+        observeFriends()
+        loadLeaderboard()
+    }
+
+    private fun observeFriends() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
+            getFriendsUseCase.observe().collect { friends ->
+                _uiState.value = _uiState.value.copy(
+                    friends = friends,
+                    isLoading = false
+                )
+            }
+        }
+    }
+
+    private fun loadLeaderboard() {
+        viewModelScope.launch {
+            try {
+                val leaderboard = getLeaderboardUseCase(20)
+                _uiState.value = _uiState.value.copy(leaderboardEntries = leaderboard)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "加载失败")
+            }
+        }
     }
 
     fun loadFriends() {

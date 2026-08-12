@@ -23,6 +23,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            // 資源壓縮需配合 isMinifyEnabled=true 才會生效；移除未引用的資源
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -70,8 +72,14 @@ dependencies {
     
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
-    
+
+    implementation(libs.androidx.core.splashscreen)
+
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.test.junit)
-    androidTestImplementation(libs.androidx.test.espresso)
+
+    // AndroidTest 依賴暫時未使用（app 模組無 androidTest 目錄）。
+    // 新增 Compose UI 測試時，請同步取消註釋：
+    // androidTestImplementation(libs.androidx.test.junit)
+    // androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    // androidTestImplementation(libs.androidx.compose.ui.test.manifest)
 }

@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gameway.domain.repository.GameSettings
 import com.gameway.domain.repository.SettingsRepository
+import com.gameway.core.GameConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -169,10 +170,15 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = state.playerName,
-                    onValueChange = viewModel::setPlayerName,
+                    onValueChange = { input ->
+                        if (input.length <= GameConstants.PLAYER_NAME_MAX_LENGTH) {
+                            viewModel.setPlayerName(input)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("输入昵称") }
+                    placeholder = { Text("输入昵称") },
+                    supportingText = { Text("${state.playerName.length}/${GameConstants.PLAYER_NAME_MAX_LENGTH}") }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(

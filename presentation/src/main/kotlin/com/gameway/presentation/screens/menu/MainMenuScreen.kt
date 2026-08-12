@@ -68,7 +68,7 @@ fun MainMenuScreen(
             
             Button(
                 onClick = onNavigateToLeaderboard,
-                modifier = Modifier.fillMaxWidth(0.7f).height(40.dp),
+                modifier = Modifier.fillMaxWidth(0.7f).height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9800))
             ) { Text("排行榜", fontSize = 14.sp) }
             
@@ -76,7 +76,7 @@ fun MainMenuScreen(
             
             Button(
                 onClick = onNavigateToFriend,
-                modifier = Modifier.fillMaxWidth(0.7f).height(40.dp),
+                modifier = Modifier.fillMaxWidth(0.7f).height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE91E63))
             ) { Text("好友", fontSize = 14.sp) }
             
@@ -84,7 +84,7 @@ fun MainMenuScreen(
             
             Button(
                 onClick = onNavigateToMatch,
-                modifier = Modifier.fillMaxWidth(0.7f).height(40.dp),
+                modifier = Modifier.fillMaxWidth(0.7f).height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BCD4))
             ) { Text("对战", fontSize = 14.sp) }
             
@@ -92,7 +92,7 @@ fun MainMenuScreen(
             
             Button(
                 onClick = onNavigateToSkinStore,
-                modifier = Modifier.fillMaxWidth(0.7f).height(40.dp),
+                modifier = Modifier.fillMaxWidth(0.7f).height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5722))
             ) { Text("商店", fontSize = 14.sp) }
             
@@ -100,7 +100,7 @@ fun MainMenuScreen(
             
             Button(
                 onClick = onNavigateToSettings,
-                modifier = Modifier.fillMaxWidth(0.7f).height(40.dp),
+                modifier = Modifier.fillMaxWidth(0.7f).height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.1f))
             ) { Text("设置", fontSize = 14.sp, color = Color.White) }
         }

@@ -56,4 +56,14 @@ object GameConstants {
     const val BOSS_DASH_RADIUS = 40f
     const val BOSS_SURVIVAL_TIME = 30f
     const val PROJECTILE_RADIUS = 15f
+
+    // --- 完整性校驗邊界 ---
+    // 分數上限：單局合理上限（10 章 × 10 關 × 30 金幣 × 10 分 + 30 道具 × 20 分 + Boss 獎勵）
+    const val MAX_SCORE_PER_LEVEL = 100_000
+    const val MIN_SCORE = 0
+    // 玩家暱稱長度限制
+    const val PLAYER_NAME_MAX_LENGTH = 16
+    const val PLAYER_NAME_MIN_LENGTH = 1
+    // 金幣上限（避免溢出或異常累積）
+    const val MAX_COINS = 1_000_000
 }

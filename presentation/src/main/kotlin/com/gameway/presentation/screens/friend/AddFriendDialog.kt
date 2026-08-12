@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.gameway.core.GameConstants
 import com.gameway.domain.model.LeaderboardEntry
 
 @Composable
@@ -38,8 +39,14 @@ fun AddFriendDialog(
 
                 OutlinedTextField(
                     value = playerName,
-                    onValueChange = { playerName = it },
+                    onValueChange = { input ->
+                        // 輸入校驗：限制玩家名長度避免異常輸入
+                        if (input.length <= GameConstants.PLAYER_NAME_MAX_LENGTH) {
+                            playerName = input
+                        }
+                    },
                     label = { Text("玩家名") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -47,16 +54,22 @@ fun AddFriendDialog(
 
                 OutlinedTextField(
                     value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    onValueChange = { input ->
+                        // 輸入校驗：限制玩家ID長度（UUID 為 36 字元，留餘裕至 64）
+                        if (input.length <= 64) {
+                            searchQuery = input
+                        }
+                    },
                     label = { Text("玩家ID") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
-                    onClick = { onAddBySearch(playerName, searchQuery) },
-                    modifier = Modifier.align(Alignment.End),
+                    onClick = { onAddBySearch(playerName.trim(), searchQuery.trim()) },
+                    modifier = Modifier.align(Alignment.End).height(48.dp),
                     enabled = playerName.isNotBlank() && searchQuery.isNotBlank()
                 ) {
                     Text("添加")

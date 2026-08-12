@@ -61,7 +61,9 @@ class SkinRepositoryImpl(
     override suspend fun deductCoins(amount: Int) {
         dataStoreManager.edit { prefs ->
             val current = prefs[Keys.TOTAL_COINS] ?: 0
-            prefs[Keys.TOTAL_COINS] = (current - amount).coerceAtLeast(0)
+            // 防止負數金幣，並限制單次扣除不超過當前餘額
+            val safeAmount = amount.coerceIn(0, current)
+            prefs[Keys.TOTAL_COINS] = (current - safeAmount).coerceAtLeast(0)
         }
     }
 

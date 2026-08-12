@@ -8,7 +8,9 @@ import com.gameway.data.local.DataStoreManager.Keys
 import com.gameway.data.local.friendDataStore
 import com.gameway.domain.model.Friend
 import com.gameway.domain.repository.FriendRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -49,6 +51,10 @@ class FriendRepositoryImpl(
 
     override suspend fun getFriends(): List<Friend> {
         return dataStore.data.first().let { getFriendList(it) }
+    }
+
+    override fun observeFriends(): Flow<List<Friend>> {
+        return dataStore.data.map { getFriendList(it) }
     }
 
     override suspend fun findFriendByPlayerId(playerId: String): Friend? {

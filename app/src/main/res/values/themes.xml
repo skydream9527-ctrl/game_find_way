@@ -4,4 +4,12 @@
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
+
+    <!-- Splash Screen 主題：使用 AndroidX core-splashscreen 官方 API。
+         在 Activity 啟動時立即顯示背景色，避免冷啟動白屏。 -->
+    <style name="Theme.FindWay.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.FindWay</item>
+    </style>
 </resources>

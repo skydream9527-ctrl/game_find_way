@@ -7,6 +7,7 @@ import com.gameway.domain.usecase.GetLeaderboardUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 data class LeaderboardUiState(
@@ -24,7 +25,24 @@ class LeaderboardViewModel(
     val uiState: StateFlow<LeaderboardUiState> = _uiState.asStateFlow()
 
     init {
-        loadLeaderboard()
+        observeLeaderboard()
+    }
+
+    private fun observeLeaderboard() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
+            combine(
+                getLeaderboardUseCase.observe(10),
+                getLeaderboardUseCase.observePersonalBest()
+            ) { entries, personalBest -> entries to personalBest }
+                .collect { (entries, personalBest) ->
+                    _uiState.value = _uiState.value.copy(
+                        entries = entries,
+                        personalBest = personalBest,
+                        isLoading = false
+                    )
+                }
+        }
     }
 
     fun loadLeaderboard() {

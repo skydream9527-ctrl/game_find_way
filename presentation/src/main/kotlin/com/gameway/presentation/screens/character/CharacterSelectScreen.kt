@@ -84,6 +84,7 @@ fun CharacterSelectScreen(
             ) {
                 Button(
                     onClick = onBack,
+                    modifier = Modifier.height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
                 ) {
                     Text("返回")
@@ -91,6 +92,7 @@ fun CharacterSelectScreen(
                 
                 Button(
                     onClick = { onCharacterSelected(selectedType) },
+                    modifier = Modifier.height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
                 ) {
                     Text("确认选择")

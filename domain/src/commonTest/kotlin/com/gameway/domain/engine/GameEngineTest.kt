@@ -7,6 +7,8 @@ import com.gameway.domain.repository.LeaderboardRepository
 import com.gameway.domain.repository.SettingsRepository
 import com.gameway.domain.usecase.SaveScoreUseCase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
@@ -17,7 +19,9 @@ class GameEngineTest {
     private class FakeLeaderboardRepository : LeaderboardRepository {
         override suspend fun saveScore(entry: LeaderboardEntry) {}
         override suspend fun getLeaderboard(limit: Int): List<LeaderboardEntry> = emptyList()
+        override fun observeLeaderboard(limit: Int): Flow<List<LeaderboardEntry>> = flowOf(emptyList())
         override suspend fun getPersonalBest(): LeaderboardEntry? = null
+        override fun observePersonalBest(): Flow<LeaderboardEntry?> = flowOf(null)
         override suspend fun updatePlayTime(additionalTime: Long) {}
         override suspend fun incrementDeaths() {}
         override suspend fun incrementDeaths(by: Int) {}

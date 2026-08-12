@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gameway.domain.model.LeaderboardEntry
@@ -40,40 +41,53 @@ fun LeaderboardScreen(
                 CircularProgressIndicator()
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(uiState.entries) { index, entry ->
-                    LeaderboardItem(index + 1, entry)
+            if (uiState.entries.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        "暫無排行榜資料，快去挑戰關卡吧！",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            uiState.personalBest?.let { best ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("我的最佳", fontWeight = FontWeight.Bold)
-                        Text("${best.highScore}分 (第${best.highestChapter}章)")
+                    itemsIndexed(
+                        items = uiState.entries,
+                        key = { _, entry -> entry.id }
+                    ) { index, entry ->
+                        LeaderboardItem(index + 1, entry, Modifier.animateItem())
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                Text("返回")
+                uiState.personalBest?.let { best ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("我的最佳", fontWeight = FontWeight.Bold)
+                            Text("${best.highScore}分 (第${best.highestChapter}章)")
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Text("返回")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun LeaderboardItem(rank: Int, entry: LeaderboardEntry) {
+private fun LeaderboardItem(rank: Int, entry: LeaderboardEntry, modifier: Modifier = Modifier) {
     val medalEmoji = when (rank) {
         1 -> "🥇"
         2 -> "🥈"
@@ -82,7 +96,7 @@ private fun LeaderboardItem(rank: Int, entry: LeaderboardEntry) {
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier

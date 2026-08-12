@@ -157,11 +157,11 @@ private fun ActiveMatchItem(
             Spacer(modifier = Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 進入對應關卡遊玩（玩完後返回此畫面）
-                Button(onClick = { onSubmitScore(match) }, modifier = Modifier.weight(1f)) {
+                Button(onClick = { onSubmitScore(match) }, modifier = Modifier.weight(1f).height(48.dp)) {
                     Text("開始挑戰")
                 }
                 // 玩家通關返回後，用個人最佳成績提交對戰分數
-                OutlinedButton(onClick = onSubmitPersonalBest, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onSubmitPersonalBest, modifier = Modifier.weight(1f).height(48.dp)) {
                     Text("提交成績")
                 }
             }

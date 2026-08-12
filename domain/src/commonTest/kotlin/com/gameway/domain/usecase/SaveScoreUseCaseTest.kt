@@ -4,6 +4,8 @@ import com.gameway.domain.model.LeaderboardEntry
 import com.gameway.domain.repository.GameSettings
 import com.gameway.domain.repository.LeaderboardRepository
 import com.gameway.domain.repository.SettingsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +23,8 @@ class SaveScoreUseCaseTest {
             override suspend fun saveScore(entry: LeaderboardEntry) { savedEntry = entry }
             override suspend fun getLeaderboard(limit: Int) = emptyList<LeaderboardEntry>()
             override suspend fun getPersonalBest(): LeaderboardEntry? = null
+            override fun observeLeaderboard(limit: Int): Flow<List<LeaderboardEntry>> = flowOf(emptyList())
+            override fun observePersonalBest(): Flow<LeaderboardEntry?> = flowOf(null)
             override suspend fun updatePlayTime(additionalTime: Long) { totalPlayTimeWrites += additionalTime }
             override suspend fun incrementDeaths(by: Int) {
                 deathIncrementTotal += by
@@ -66,6 +70,8 @@ class SaveScoreUseCaseTest {
             override suspend fun saveScore(entry: LeaderboardEntry) {}
             override suspend fun getLeaderboard(limit: Int) = emptyList<LeaderboardEntry>()
             override suspend fun getPersonalBest(): LeaderboardEntry? = null
+            override fun observeLeaderboard(limit: Int): Flow<List<LeaderboardEntry>> = flowOf(emptyList())
+            override fun observePersonalBest(): Flow<LeaderboardEntry?> = flowOf(null)
             override suspend fun updatePlayTime(additionalTime: Long) { totalPlayTimeWrites += additionalTime }
             override suspend fun incrementDeaths(by: Int) {
                 deathIncrementTotal += by

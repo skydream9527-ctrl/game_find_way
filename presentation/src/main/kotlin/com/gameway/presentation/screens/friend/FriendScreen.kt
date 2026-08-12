@@ -58,10 +58,14 @@ fun FriendScreen(
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(uiState.friends) { friend ->
+                    items(
+                        items = uiState.friends,
+                        key = { it.id }
+                    ) { friend ->
                         FriendItem(
                             friend = friend,
-                            onRemove = { viewModel.removeFriend(friend.id) }
+                            onRemove = { viewModel.removeFriend(friend.id) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
@@ -82,9 +86,10 @@ fun FriendScreen(
 @Composable
 private fun FriendItem(
     friend: Friend,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

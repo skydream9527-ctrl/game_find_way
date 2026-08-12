@@ -1,5 +1,6 @@
 package com.gameway.data.repository
 
+import com.gameway.core.GameConstants
 import com.gameway.data.local.DataStoreManager
 import com.gameway.data.local.DataStoreManager.Keys
 import com.gameway.domain.repository.GameSettings
@@ -28,11 +29,11 @@ class SettingsRepositoryImpl(private val dataStoreManager: DataStoreManager) : S
     override suspend fun saveSettings(settings: GameSettings): Result<Unit> = runCatching {
         // 故意不寫入 playerId：playerId 由 getSettings() 自動管理，
         // 避免呼叫端誤傳空字串覆蓋已生成的識別。
-        dataStoreManager.save(Keys.BGM_VOLUME, settings.bgmVolume)
-        dataStoreManager.save(Keys.SFX_VOLUME, settings.sfxVolume)
+        dataStoreManager.save(Keys.BGM_VOLUME, settings.bgmVolume.coerceIn(0f, 1f))
+        dataStoreManager.save(Keys.SFX_VOLUME, settings.sfxVolume.coerceIn(0f, 1f))
         dataStoreManager.save(Keys.VIBRATE, settings.vibrate)
         dataStoreManager.save(Keys.LANGUAGE, settings.language)
-        dataStoreManager.save(Keys.PLAYER_NAME, settings.playerName)
+        dataStoreManager.save(Keys.PLAYER_NAME, sanitizePlayerName(settings.playerName))
     }
 
     override suspend fun updateBgmVolume(volume: Float): Result<Unit> = runCatching {
@@ -44,7 +45,17 @@ class SettingsRepositoryImpl(private val dataStoreManager: DataStoreManager) : S
     }
 
     override suspend fun updatePlayerName(name: String): Result<Unit> = runCatching {
-        val trimmed = name.trim().ifBlank { "玩家" }
-        dataStoreManager.save(Keys.PLAYER_NAME, trimmed)
+        dataStoreManager.save(Keys.PLAYER_NAME, sanitizePlayerName(name))
+    }
+
+    private fun sanitizePlayerName(name: String): String {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return "玩家"
+        // 限制最大長度避免異常長字串寫入 DataStore
+        return if (trimmed.length > GameConstants.PLAYER_NAME_MAX_LENGTH) {
+            trimmed.take(GameConstants.PLAYER_NAME_MAX_LENGTH)
+        } else {
+            trimmed
+        }
     }
 }

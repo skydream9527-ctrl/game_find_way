@@ -13,6 +13,7 @@ navigation = "2.7.7"
 activity = "1.8.2"
 junit = "4.13.2"
 androidx-test = "1.1.5"
+splashscreen = "1.0.1"
 
 [libraries]
 # Compose
@@ -39,6 +40,9 @@ koin-androidx-compose = { group = "io.insert-koin", name = "koin-androidx-compos
 
 # DataStore
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+
+# SplashScreen
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 
 # Coroutines
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }

@@ -1,9 +1,9 @@
 package com.gameway
 
 import android.app.Application
-import com.gameway.presentation.di.dataModule
-import com.gameway.presentation.di.domainModule
-import com.gameway.presentation.di.presentationModule
+import com.gameway.di.dataModule
+import com.gameway.di.domainModule
+import com.gameway.di.presentationModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin

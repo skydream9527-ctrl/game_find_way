@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gameway.core.GameConstants
 import com.gameway.domain.model.Boss
@@ -76,7 +78,18 @@ fun GameCanvas(viewModel: GameViewModel) {
     }
 
     Canvas(
-        modifier = Modifier.fillMaxSize().offset(x = shakeOffset.x.dp, y = shakeOffset.y.dp).pointerInput(Unit) {
+        modifier = Modifier.fillMaxSize().offset(x = shakeOffset.x.dp, y = shakeOffset.y.dp).semantics {
+            contentDescription = buildString {
+                append("遊戲畫面")
+                uiState.character.let { c ->
+                    append("，角色位置 ${c.position.x.toInt()}")
+                }
+                append("，分數 ${uiState.score}")
+                if (uiState.boss != null) {
+                    append("，Boss 戰存活時間 ${uiState.survivalTime.toInt()} 秒")
+                }
+            }
+        }.pointerInput(Unit) {
             detectTapGestures(
                 onTap = { viewModel.onTap() }
             )

@@ -150,7 +150,7 @@ private fun PurchasableSkinItem(skin: Skin, onPurchase: () -> Unit, onClick: () 
                     Text(if (skin.currency == Currency.COIN) "${skin.price} 🪙" else "¥${skin.price / 10.0}", fontSize = 12.sp)
                 }
             }
-            Button(onClick = onPurchase) { Text("购买") }
+            Button(onClick = onPurchase, modifier = Modifier.height(48.dp)) { Text("购买") }
         }
     }
 }

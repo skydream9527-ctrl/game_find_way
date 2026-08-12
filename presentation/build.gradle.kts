@@ -33,8 +33,7 @@ android {
 dependencies {
     implementation(project(":domain"))
     implementation(project(":core"))
-    implementation(project(":data"))
-    
+
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -46,9 +45,11 @@ dependencies {
     implementation(libs.koin.androidx.compose)
     
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.test.junit)
-    androidTestImplementation(libs.androidx.test.espresso)
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+
+    // Compose UI 測試依賴（目前無 androidTest 代碼，需要時取消註釋）
+    // androidTestImplementation(libs.androidx.test.junit)
+    // androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
