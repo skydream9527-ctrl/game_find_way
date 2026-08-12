@@ -18,7 +18,9 @@ class BGMManager(
             is GameState.Completed, is GameState.Failed -> {
                 bgmPlayer.stop()
             }
-            else -> {}
+            is GameState.Loading -> {
+                // 載入中不變更 BGM，沿用當前狀態
+            }
         }
     }
 

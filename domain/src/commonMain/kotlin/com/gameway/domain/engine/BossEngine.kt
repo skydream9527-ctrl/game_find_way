@@ -12,11 +12,10 @@ object BossEngine {
     private const val SURVIVAL_TIME = 30f
 
     fun update(boss: Boss, character: Character, deltaTime: Float): BossUpdateResult {
-        if (!boss.isActive) return BossUpdateResult(boss, emptyList(), false)
+        if (!boss.isActive) return BossUpdateResult(boss, emptyList())
 
         var currentBoss = boss
         val projectiles = mutableListOf<Projectile>()
-        var laserHit = false
 
         currentBoss = currentBoss.copy(
             attackTimer = currentBoss.attackTimer - deltaTime
@@ -80,7 +79,7 @@ object BossEngine {
             BossState.DEFEATED -> {}
         }
 
-        return BossUpdateResult(currentBoss, projectiles, laserHit)
+        return BossUpdateResult(currentBoss, projectiles)
     }
 
     internal fun selectAttackPattern(boss: Boss): AttackPattern {
@@ -119,6 +118,5 @@ object BossEngine {
 
 data class BossUpdateResult(
     val boss: Boss,
-    val projectiles: List<Projectile>,
-    val laserHit: Boolean
+    val projectiles: List<Projectile>
 )

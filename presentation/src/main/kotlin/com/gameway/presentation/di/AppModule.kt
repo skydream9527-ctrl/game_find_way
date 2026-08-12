@@ -61,7 +61,7 @@ val domainModule = module {
     factory { GetLevelUseCase() }
     factory { SaveProgressUseCase(get()) }
     factory { GetCharacterStatsUseCase(get()) }
-    factory { SaveScoreUseCase(get()) }
+    factory { SaveScoreUseCase(get(), get()) }
     factory { GetFriendsUseCase(get()) }
     factory { AddFriendUseCase(get()) }
     factory { RemoveFriendUseCase(get()) }

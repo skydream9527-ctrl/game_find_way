@@ -28,6 +28,7 @@ class DataStoreManager(private val context: Context) {
         val SFX_VOLUME = floatPreferencesKey("sfx_volume")
         val VIBRATE = booleanPreferencesKey("vibrate")
         val LANGUAGE = stringPreferencesKey("language")
+        val PLAYER_NAME = stringPreferencesKey("player_name")
     }
 
     suspend fun <T> save(key: Preferences.Key<T>, value: T) {

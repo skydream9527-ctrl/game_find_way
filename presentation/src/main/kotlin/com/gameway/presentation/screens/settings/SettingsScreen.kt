@@ -18,6 +18,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -46,7 +47,8 @@ data class SettingsUiState(
     val bgmVolume: Float = 0.8f,
     val sfxVolume: Float = 0.8f,
     val vibrate: Boolean = true,
-    val language: String = "zh"
+    val language: String = "zh",
+    val playerName: String = "玩家"
 )
 
 class SettingsViewModel(
@@ -65,7 +67,8 @@ class SettingsViewModel(
                 bgmVolume = s.bgmVolume,
                 sfxVolume = s.sfxVolume,
                 vibrate = s.vibrate,
-                language = s.language
+                language = s.language,
+                playerName = s.playerName
             )
         }
     }
@@ -88,10 +91,19 @@ class SettingsViewModel(
                     bgmVolume = _uiState.value.bgmVolume,
                     sfxVolume = _uiState.value.sfxVolume,
                     vibrate = v,
-                    language = _uiState.value.language
+                    language = _uiState.value.language,
+                    playerName = _uiState.value.playerName
                 )
             )
         }
+    }
+
+    fun setPlayerName(v: String) {
+        _uiState.value = _uiState.value.copy(playerName = v)
+    }
+
+    fun savePlayerName() {
+        viewModelScope.launch { settingsRepository.updatePlayerName(_uiState.value.playerName) }
     }
 }
 
@@ -129,6 +141,29 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 value = state.sfxVolume,
                 onValueChange = viewModel::setSfxVolume
             )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFF5F5F5), RoundedCornerShape(12.dp))
+                    .padding(16.dp)
+            ) {
+                Text("昵称", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = state.playerName,
+                    onValueChange = viewModel::setPlayerName,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("输入昵称") }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = viewModel::savePlayerName,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3))
+                ) { Text("保存昵称") }
+            }
 
             Row(
                 modifier = Modifier

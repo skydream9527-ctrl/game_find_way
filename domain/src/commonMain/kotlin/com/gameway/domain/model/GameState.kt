@@ -12,7 +12,6 @@ sealed interface GameState {
 
 data class GameProgress(
     val currentChapter: Int = 1,
-    val unlockedLevels: Map<Int, List<Int>> = emptyMap(),
     val completedLevels: Map<Int, List<Int>> = emptyMap(),
     val totalCoins: Int = 0
 )
