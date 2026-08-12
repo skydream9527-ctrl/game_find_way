@@ -8,6 +8,7 @@ import com.gameway.domain.model.MatchResult
 import com.gameway.domain.usecase.AcceptMatchUseCase
 import com.gameway.domain.usecase.CreateMatchUseCase
 import com.gameway.domain.usecase.GetFriendsUseCase
+import com.gameway.domain.usecase.GetLeaderboardUseCase
 import com.gameway.domain.usecase.SubmitScoreUseCase
 import com.gameway.domain.engine.MatchManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,8 @@ data class MatchUiState(
     val currentPlayerName: String = "我",
     val isLoading: Boolean = false,
     val showCreateDialog: Boolean = false,
-    val matchResult: MatchResult? = null
+    val matchResult: MatchResult? = null,
+    val activeMatchId: String? = null
 )
 
 class MatchViewModel(
@@ -30,7 +32,8 @@ class MatchViewModel(
     private val createMatchUseCase: CreateMatchUseCase,
     private val acceptMatchUseCase: AcceptMatchUseCase,
     private val submitScoreUseCase: SubmitScoreUseCase,
-    private val getFriendsUseCase: GetFriendsUseCase
+    private val getFriendsUseCase: GetFriendsUseCase,
+    private val getLeaderboardUseCase: GetLeaderboardUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MatchUiState())
@@ -46,12 +49,10 @@ class MatchViewModel(
             val pending = matchManager.getPendingMatches(_uiState.value.currentPlayerId)
             val active = matchManager.getActiveMatches()
             val friends = getFriendsUseCase()
-            _uiState.value = MatchUiState(
+            _uiState.value = _uiState.value.copy(
                 pendingMatches = pending,
                 activeMatches = active,
                 friends = friends,
-                currentPlayerId = _uiState.value.currentPlayerId,
-                currentPlayerName = _uiState.value.currentPlayerName,
                 isLoading = false
             )
         }
@@ -97,7 +98,31 @@ class MatchViewModel(
     fun submitScore(matchId: String, score: Int) {
         viewModelScope.launch {
             val result = submitScoreUseCase(matchId, _uiState.value.currentPlayerId, score)
-            _uiState.value = _uiState.value.copy(matchResult = result)
+            _uiState.value = _uiState.value.copy(matchResult = result, activeMatchId = null)
+            loadMatches()
+        }
+    }
+
+    fun setActiveMatch(matchId: String) {
+        _uiState.value = _uiState.value.copy(activeMatchId = matchId)
+    }
+
+    fun submitActiveMatchScore(score: Int) {
+        val matchId = _uiState.value.activeMatchId ?: return
+        submitScore(matchId, score)
+    }
+
+    /**
+     * 玩家從 Game 畫面通關返回後，用個人最佳成績提交對戰分數。
+     * 跨畫面分數回傳需要 SavedStateHandle 重構，先以個人最佳為近似值。
+     */
+    fun submitActiveMatchWithPersonalBest() {
+        val matchId = _uiState.value.activeMatchId ?: return
+        viewModelScope.launch {
+            val best = getLeaderboardUseCase.getPersonalBest()
+            val score = best?.score ?: 0
+            val result = submitScoreUseCase(matchId, _uiState.value.currentPlayerId, score)
+            _uiState.value = _uiState.value.copy(matchResult = result, activeMatchId = null)
             loadMatches()
         }
     }

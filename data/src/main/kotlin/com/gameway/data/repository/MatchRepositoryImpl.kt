@@ -32,15 +32,19 @@ class MatchRepositoryImpl(
         }
     }
 
-    override suspend fun updateMatch(match: Match) {
+    override suspend fun updateMatch(match: Match): Match {
         dataStore.edit { prefs ->
             val current = getMatchList(prefs).toMutableList()
             val index = current.indexOfFirst { it.id == match.id }
             if (index >= 0) {
                 current[index] = match
-                prefs[Keys.MATCHES] = Json.encodeToString(current)
+            } else {
+                // Upsert：找不到對應 matchId 時新增進列表，避免靜默失敗讓呼叫端誤以為已更新
+                current.add(match)
             }
+            prefs[Keys.MATCHES] = Json.encodeToString(current)
         }
+        return match
     }
 
     override suspend fun getMatch(matchId: String): Match? {

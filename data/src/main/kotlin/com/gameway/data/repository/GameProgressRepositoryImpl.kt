@@ -39,14 +39,23 @@ class GameProgressRepositoryImpl(private val dataStoreManager: DataStoreManager)
     
     private fun parseCompletedLevels(data: String): Map<Int, List<Int>> {
         if (data.isEmpty()) return emptyMap()
-        return data.split(";").associate { pair ->
-            val parts = pair.split(":")
-            if (parts.size == 2) {
-                parts[0].toInt() to parts[1].split(",").map { it.toInt() }
-            } else {
-                0 to emptyList()
+        // 每個條目獨立 try-catch，單一壞條目不會讓整個進度載入失敗
+        val result = mutableMapOf<Int, List<Int>>()
+        for (pair in data.split(";")) {
+            if (pair.isBlank()) continue
+            try {
+                val parts = pair.split(":")
+                if (parts.size != 2) continue
+                val chapter = parts[0].toInt()
+                val levels = parts[1].split(",").filter { it.isNotBlank() }.map { it.toInt() }
+                if (chapter > 0) {
+                    result[chapter] = levels
+                }
+            } catch (_: NumberFormatException) {
+                // 忽略格式錯誤的條目，保留可解析的部分
             }
-        }.filterKeys { it > 0 }
+        }
+        return result
     }
     
     private fun serializeCompletedLevels(levels: Map<Int, List<Int>>): String {

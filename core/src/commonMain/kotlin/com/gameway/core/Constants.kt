@@ -55,4 +55,5 @@ object GameConstants {
     const val CHARACTER_RADIUS = 20f
     const val BOSS_DASH_RADIUS = 40f
     const val BOSS_SURVIVAL_TIME = 30f
+    const val PROJECTILE_RADIUS = 15f
 }

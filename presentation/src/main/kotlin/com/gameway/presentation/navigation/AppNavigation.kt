@@ -15,17 +15,22 @@ import com.gameway.presentation.screens.character.CharacterSelectScreen
 import com.gameway.presentation.screens.splash.SplashScreen
 import com.gameway.presentation.screens.menu.MainMenuScreen
 import com.gameway.presentation.screens.chapter.ChapterSelectScreen
+import com.gameway.presentation.screens.chapter.ChapterSelectViewModel
 import com.gameway.presentation.screens.level.LevelSelectScreen
+import com.gameway.presentation.screens.level.LevelSelectViewModel
 import com.gameway.presentation.screens.game.GameScreen
 import com.gameway.presentation.screens.leaderboard.LeaderboardScreen
 import com.gameway.presentation.screens.leaderboard.LeaderboardViewModel
 import com.gameway.presentation.screens.stats.StatsScreen
+import com.gameway.presentation.screens.stats.StatsViewModel
 import com.gameway.presentation.screens.friend.FriendScreen
 import com.gameway.presentation.screens.friend.FriendViewModel
 import com.gameway.presentation.screens.match.MatchScreen
 import com.gameway.presentation.screens.match.MatchViewModel
 import com.gameway.presentation.screens.skinstore.SkinStoreScreen
 import com.gameway.presentation.screens.skinstore.SkinStoreViewModel
+import com.gameway.presentation.screens.settings.SettingsScreen
+import com.gameway.presentation.screens.settings.SettingsViewModel
 import org.koin.androidx.compose.koinViewModel
 
 sealed class Screen(val route: String) {
@@ -48,6 +53,7 @@ sealed class Screen(val route: String) {
     data object Friend : Screen("friend")
     data object Match : Screen("match")
     data object SkinStore : Screen("skin_store")
+    data object Settings : Screen("settings")
 }
 
 @Composable
@@ -69,7 +75,8 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                 onNavigateToLeaderboard = { navController.navigate(Screen.Leaderboard.route) },
                 onNavigateToFriend = { navController.navigate(Screen.Friend.route) },
                 onNavigateToMatch = { navController.navigate(Screen.Match.route) },
-                onNavigateToSkinStore = { navController.navigate(Screen.SkinStore.route) }
+                onNavigateToSkinStore = { navController.navigate(Screen.SkinStore.route) },
+                onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
             )
         }
         
@@ -86,17 +93,19 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         
         composable(Screen.ChapterSelect.route) {
             ChapterSelectScreen(
+                viewModel = koinViewModel<ChapterSelectViewModel>(),
                 onChapterSelected = { chapterId -> navController.navigate(Screen.LevelSelect(chapterId).route) },
                 onBack = { navController.popBackStack() }
             )
         }
-        
+
         composable(Screen.LevelSelect.ROUTE_PATTERN) { backStackEntry ->
             val chapterId = backStackEntry.arguments?.getString("chapterId")?.toIntOrNull() ?: 1
             LevelSelectScreen(
+                viewModel = koinViewModel<LevelSelectViewModel>(),
                 chapterId = chapterId,
-                onLevelSelected = { levelNumber -> 
-                    navController.navigate(Screen.Game(chapterId, levelNumber, selectedCharacterType).route) 
+                onLevelSelected = { levelNumber ->
+                    navController.navigate(Screen.Game(chapterId, levelNumber, selectedCharacterType).route)
                 },
                 onBack = { navController.popBackStack() }
             )
@@ -118,7 +127,10 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         }
         
         composable(Screen.Stats.route) {
-            StatsScreen(onBack = { navController.popBackStack() })
+            StatsScreen(
+                viewModel = koinViewModel<StatsViewModel>(),
+                onBack = { navController.popBackStack() }
+            )
         }
         
         composable(Screen.Leaderboard.route) {
@@ -138,13 +150,25 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         composable(Screen.Match.route) {
             MatchScreen(
                 viewModel = koinViewModel<MatchViewModel>(),
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onStartMatchGame = { match ->
+                    navController.navigate(
+                        Screen.Game(match.chapter, match.level, CharacterType.CAT).route
+                    )
+                }
             )
         }
         
         composable(Screen.SkinStore.route) {
             SkinStoreScreen(
                 viewModel = koinViewModel<SkinStoreViewModel>(),
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Settings.route) {
+            SettingsScreen(
+                viewModel = koinViewModel<SettingsViewModel>(),
                 onBack = { navController.popBackStack() }
             )
         }

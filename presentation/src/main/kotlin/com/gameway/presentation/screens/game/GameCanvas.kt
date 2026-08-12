@@ -13,12 +13,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gameway.core.GameConstants
 import com.gameway.domain.model.Boss
+import com.gameway.domain.model.BossState
 import com.gameway.domain.model.Chapter
 import com.gameway.domain.model.CharacterState
 import com.gameway.domain.model.CharacterType
@@ -26,6 +28,7 @@ import com.gameway.domain.model.LevelType
 import com.gameway.domain.model.PowerUpType
 import com.gameway.domain.model.Projectile
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -52,7 +55,6 @@ fun GameCanvas(viewModel: GameViewModel) {
 
     Canvas(
         modifier = Modifier.fillMaxSize().offset(x = shakeX.dp, y = shakeY.dp).pointerInput(Unit) {
-        modifier = Modifier.fillMaxSize().pointerInput(Unit) {
             detectTapGestures(
                 onTap = { viewModel.onTap() }
             )
@@ -123,6 +125,7 @@ fun GameCanvas(viewModel: GameViewModel) {
         
         drawCharacterWithAnimation(
             character = uiState.character,
+            skinEmoji = uiState.equippedSkin?.emoji,
             screenX = charScreenX,
             screenY = charScreenY,
             scale = scale,
@@ -136,6 +139,7 @@ fun GameCanvas(viewModel: GameViewModel) {
                 drawLaser(boss.position, boss.laserAngle, viewportX, scale, offsetX, offsetY)
             }
             drawSurvivalTimer(uiState.survivalTime, GameConstants.BOSS_SURVIVAL_TIME)
+            drawBossHealthBar(uiState.survivalTime, GameConstants.BOSS_SURVIVAL_TIME, scale)
         }
     }
 }
@@ -150,6 +154,7 @@ private fun calculateLegEnd(start: Offset, angle: Float, length: Float): Offset 
 
 private fun DrawScope.drawCharacterWithAnimation(
     character: com.gameway.domain.model.Character,
+    skinEmoji: String?,
     screenX: Float,
     screenY: Float,
     scale: Float,
@@ -161,30 +166,43 @@ private fun DrawScope.drawCharacterWithAnimation(
     } else {
         0f
     }
-    
+
     val bodyColor = when (character.type) {
         CharacterType.CAT -> Color(0xFFFFB74D)
         CharacterType.DOG -> Color(0xFF8D6E63)
         CharacterType.HORSE -> Color(0xFF9E9E9E)
     }
-    
+
     val headColor = when (character.type) {
         CharacterType.CAT -> Color(0xFFFFE0B2)
         CharacterType.DOG -> Color(0xFFD7CCC8)
         CharacterType.HORSE -> Color(0xFFBDBDBD)
     }
-    
+
     val legColor = Color(0xFF333333)
-    
-    drawCircle(bodyColor, radius = 20f * scale, center = Offset(screenX, screenY - 15f * scale))
-    drawCircle(headColor, radius = 15f * scale, center = Offset(screenX, screenY - 35f * scale))
-    drawCircle(Color.Black, radius = 3f * scale, center = Offset(screenX - 6f * scale, screenY - 38f * scale))
-    drawCircle(Color.Black, radius = 3f * scale, center = Offset(screenX + 6f * scale, screenY - 38f * scale))
-    
+
+    // 若有已裝備皮膚，用 emoji 取代身體/頭部繪製
+    if (skinEmoji != null) {
+        drawContext.canvas.nativeCanvas.drawText(
+            skinEmoji,
+            screenX,
+            screenY - 5f * scale,
+            Paint().apply {
+                textSize = 50f * scale
+                textAlign = Paint.Align.CENTER
+            }
+        )
+    } else {
+        drawCircle(bodyColor, radius = 20f * scale, center = Offset(screenX, screenY - 15f * scale))
+        drawCircle(headColor, radius = 15f * scale, center = Offset(screenX, screenY - 35f * scale))
+        drawCircle(Color.Black, radius = 3f * scale, center = Offset(screenX - 6f * scale, screenY - 38f * scale))
+        drawCircle(Color.Black, radius = 3f * scale, center = Offset(screenX + 6f * scale, screenY - 38f * scale))
+    }
+
     val leftLegStart = Offset(screenX - 8f * scale, screenY)
     val leftLegEnd = calculateLegEnd(leftLegStart, legAngle, 25f * scale)
     drawLine(legColor, leftLegStart, leftLegEnd, strokeWidth = 6f * scale)
-    
+
     val rightLegStart = Offset(screenX + 8f * scale, screenY)
     val rightLegEnd = calculateLegEnd(rightLegStart, -legAngle, 25f * scale)
     drawLine(legColor, rightLegStart, rightLegEnd, strokeWidth = 6f * scale)
@@ -194,6 +212,40 @@ private fun DrawScope.drawBoss(boss: Boss, viewportX: Float, scale: Float, offse
     val screenX = (boss.position.x - viewportX) * scale + offsetX
     val screenY = boss.position.y * scale + offsetY
 
+    // 依狀態繪製特效
+    when (boss.state) {
+        BossState.APPEARING -> {
+            // 入場動入場動畫：閃爍警告圓圈
+            drawCircle(
+                Color.Yellow.copy(alpha = 0.4f),
+                radius = 50f * scale,
+                center = Offset(screenX, screenY)
+            )
+        }
+        BossState.DASHING -> {
+            // 衝刺軌跡線
+            val dashTarget = boss.dashTarget
+            if (dashTarget != null) {
+                val targetX = (dashTarget.x - viewportX) * scale + offsetX
+                drawLine(
+                    Color.Red.copy(alpha = 0.6f),
+                    Offset(screenX, screenY),
+                    Offset(targetX, screenY),
+                    strokeWidth = 4f * scale
+                )
+            }
+        }
+        BossState.LASERING -> {
+            // 雷射預警圓圈
+            drawCircle(
+                Color.Yellow.copy(alpha = 0.5f),
+                radius = 35f * scale,
+                center = Offset(screenX, screenY)
+            )
+        }
+        else -> {}
+    }
+
     drawContext.canvas.nativeCanvas.drawText(
         boss.config.emoji,
         screenX,
@@ -201,7 +253,29 @@ private fun DrawScope.drawBoss(boss: Boss, viewportX: Float, scale: Float, offse
         Paint().apply {
             textSize = 60f * scale
             textAlign = Paint.Align.CENTER
+            // APPEARING 狀態閃爍透明度
+            alpha = if (boss.state == BossState.APPEARING) 180 else 255
         }
+    )
+}
+
+private fun DrawScope.drawBossHealthBar(currentTime: Float, totalTime: Float, scale: Float) {
+    // Boss 戰為存活制，進度條顯示剩餘存活時間
+    val progress = (currentTime / totalTime).coerceIn(0f, 1f)
+    val barWidth = 200f * scale
+    val barHeight = 8f * scale
+    val x = (size.width - barWidth) / 2f
+    val y = 70f
+
+    drawRect(
+        color = Color.White.copy(alpha = 0.2f),
+        topLeft = Offset(x, y),
+        size = Size(barWidth, barHeight)
+    )
+    drawRect(
+        color = Color(0xFF4CAF50),
+        topLeft = Offset(x, y),
+        size = Size(barWidth * progress, barHeight)
     )
 }
 

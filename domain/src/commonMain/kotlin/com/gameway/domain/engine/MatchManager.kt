@@ -32,26 +32,51 @@ class MatchManager(
         return match
     }
 
-    suspend fun acceptMatch(matchId: String): Match {
-        val match = matchRepository.getMatch(matchId)!!
+    suspend fun acceptMatch(matchId: String): Match? {
+        val match = matchRepository.getMatch(matchId) ?: return null
         val updated = match.copy(status = MatchStatus.ACCEPTED)
         matchRepository.updateMatch(updated)
         return updated
     }
 
     suspend fun rejectMatch(matchId: String) {
-        val match = matchRepository.getMatch(matchId)!!
+        val match = matchRepository.getMatch(matchId) ?: return
         val updated = match.copy(status = MatchStatus.REJECTED)
         matchRepository.updateMatch(updated)
     }
 
     suspend fun submitScore(matchId: String, playerId: String, score: Int): MatchResult {
-        val match = matchRepository.getMatch(matchId)!!
+        val match = matchRepository.getMatch(matchId) ?: return MatchResult(
+            matchId = matchId,
+            winnerId = null,
+            winnerName = null,
+            isDraw = false,
+            challengerId = "",
+            challengerName = "",
+            challengedId = "",
+            challengedName = "",
+            challengerScore = 0,
+            challengedScore = 0
+        )
 
         val updated = if (playerId == match.challengerId) {
             match.copy(challengerScore = score)
-        } else {
+        } else if (playerId == match.challengedId) {
             match.copy(challengedScore = score)
+        } else {
+            // 未知玩家，視為錯誤直接回傳當前狀態
+            return MatchResult(
+                matchId = matchId,
+                winnerId = null,
+                winnerName = null,
+                isDraw = false,
+                challengerId = match.challengerId,
+                challengerName = match.challengerName,
+                challengedId = match.challengedId,
+                challengedName = match.challengedName,
+                challengerScore = match.challengerScore,
+                challengedScore = match.challengedScore
+            )
         }
 
         val finalMatch = matchRepository.updateMatch(updated)
@@ -65,6 +90,10 @@ class MatchManager(
             winnerId = null,
             winnerName = null,
             isDraw = false,
+            challengerId = finalMatch.challengerId,
+            challengerName = finalMatch.challengerName,
+            challengedId = finalMatch.challengedId,
+            challengedName = finalMatch.challengedName,
             challengerScore = finalMatch.challengerScore,
             challengedScore = finalMatch.challengedScore
         )
@@ -97,6 +126,10 @@ class MatchManager(
             winnerId = winnerId,
             winnerName = winnerName,
             isDraw = isDraw,
+            challengerId = match.challengerId,
+            challengerName = match.challengerName,
+            challengedId = match.challengedId,
+            challengedName = match.challengedName,
             challengerScore = match.challengerScore,
             challengedScore = match.challengedScore
         )

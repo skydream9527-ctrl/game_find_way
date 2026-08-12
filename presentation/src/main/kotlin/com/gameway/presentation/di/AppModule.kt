@@ -1,5 +1,7 @@
 package com.gameway.presentation.di
 
+import com.gameway.data.audio.AndroidSoundPlayer
+import com.gameway.data.audio.BGMManager
 import com.gameway.data.local.DataStoreManager
 import com.gameway.data.repository.FriendRepositoryImpl
 import com.gameway.data.repository.GameProgressRepositoryImpl
@@ -27,12 +29,18 @@ import com.gameway.domain.usecase.SaveScoreUseCase
 import com.gameway.domain.usecase.SubmitScoreUseCase
 import com.gameway.domain.usecase.EquipSkinUseCase
 import com.gameway.domain.usecase.PurchaseSkinUseCase
+import com.gameway.domain.engine.BGMController
 import com.gameway.domain.engine.MatchManager
+import com.gameway.domain.engine.SoundPlayer
 import com.gameway.presentation.screens.game.GameViewModel
 import com.gameway.presentation.screens.leaderboard.LeaderboardViewModel
+import com.gameway.presentation.screens.chapter.ChapterSelectViewModel
+import com.gameway.presentation.screens.level.LevelSelectViewModel
 import com.gameway.presentation.screens.friend.FriendViewModel
 import com.gameway.presentation.screens.match.MatchViewModel
 import com.gameway.presentation.screens.skinstore.SkinStoreViewModel
+import com.gameway.presentation.screens.stats.StatsViewModel
+import com.gameway.presentation.screens.settings.SettingsViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
@@ -43,11 +51,13 @@ val dataModule = module {
     single<LeaderboardRepository> { LeaderboardRepositoryImpl(get()) }
     factory<FriendRepository> { FriendRepositoryImpl(get()) }
     factory<MatchRepository> { MatchRepositoryImpl(get()) }
-    factory<SkinRepository> { SkinRepositoryImpl(get()) }
+    factory<SkinRepository> { SkinRepositoryImpl(get(), get()) }
+    single<BGMController> { BGMManager() }
+    single<SoundPlayer> { AndroidSoundPlayer(get()) }
 }
 
 val domainModule = module {
-    factory { GetChaptersUseCase() }
+    factory { GetChaptersUseCase(get()) }
     factory { GetLevelUseCase() }
     factory { SaveProgressUseCase(get()) }
     factory { GetCharacterStatsUseCase(get()) }
@@ -66,9 +76,13 @@ val domainModule = module {
 }
 
 val presentationModule = module {
-    viewModel { GameViewModel(get(), get(), get(), GameEngine(get())) }
+    viewModel { GameViewModel(get(), get(), get(), get(), GameEngine(get(), soundPlayer = get(), bgmManager = get())) }
     factory { LeaderboardViewModel(get()) }
+    factory { ChapterSelectViewModel(get()) }
+    factory { LevelSelectViewModel(get()) }
     factory { FriendViewModel(get(), get(), get(), get()) }
-    factory { MatchViewModel(get(), get(), get(), get(), get()) }
+    factory { MatchViewModel(get(), get(), get(), get(), get(), get()) }
     factory { SkinStoreViewModel(get(), get(), get()) }
+    factory { StatsViewModel(get(), get()) }
+    viewModel { SettingsViewModel(get()) }
 }

@@ -15,10 +15,15 @@ import com.gameway.domain.model.MatchResult
 fun MatchResultDialog(
     result: MatchResult,
     currentPlayerId: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onRematch: (() -> Unit)? = null
 ) {
     val isWinner = result.winnerId == currentPlayerId
     val isDraw = result.isDraw
+    val isChallenger = currentPlayerId == result.challengerId
+    val myScore = if (isChallenger) result.challengerScore else result.challengedScore
+    val opponentScore = if (isChallenger) result.challengedScore else result.challengerScore
+    val opponentName = if (isChallenger) result.challengedName else result.challengerName
 
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -33,11 +38,11 @@ fun MatchResultDialog(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("你: ${result.challengerScore}分 vs ${result.winnerName ?: "对手"}: ${result.challengedScore}分", fontSize = 16.sp)
+                Text("你: ${myScore}分 vs ${opponentName.ifEmpty { "对手" }}: ${opponentScore}分", fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onDismiss) { Text("关闭") }
-                    Button(onClick = onDismiss) { Text("再来一局") }
+                    Button(onClick = { onRematch?.invoke() ?: onDismiss() }) { Text("再来一局") }
                 }
             }
         }

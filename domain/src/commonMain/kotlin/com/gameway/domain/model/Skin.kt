@@ -21,7 +21,7 @@ data class Skin(
 
         val COIN_SKINS = listOf(
             Skin("cat_ninja", "小猫忍者", CharacterType.CAT, "🐱‍👤", 500, Currency.COIN),
-            Skin("dog_robot", "机器狗", CharacterType.DOG, "🫎", 800, Currency.COIN)
+            Skin("dog_robot", "机器狗", CharacterType.DOG, "🐕‍🦺", 800, Currency.COIN)
         )
 
         val RMB_SKINS = listOf(

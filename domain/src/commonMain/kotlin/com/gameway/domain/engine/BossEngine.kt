@@ -83,12 +83,12 @@ object BossEngine {
         return BossUpdateResult(currentBoss, projectiles, laserHit)
     }
 
-    private fun selectAttackPattern(boss: Boss): AttackPattern {
+    internal fun selectAttackPattern(boss: Boss): AttackPattern {
         val availablePatterns = boss.config.attackPatterns
         return availablePatterns.random()
     }
 
-    private fun fireProjectiles(boss: Boss, character: Character): List<Projectile> {
+    internal fun fireProjectiles(boss: Boss, character: Character): List<Projectile> {
         val projectiles = mutableListOf<Projectile>()
         val angleToCharacter = atan2(
             character.position.y - boss.position.y,

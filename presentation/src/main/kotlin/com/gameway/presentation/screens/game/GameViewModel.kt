@@ -6,6 +6,8 @@ import com.gameway.domain.engine.GameEngine
 import com.gameway.domain.model.Character
 import com.gameway.domain.model.CharacterType
 import com.gameway.domain.model.GameState
+import com.gameway.domain.model.Skin
+import com.gameway.domain.repository.SkinRepository
 import com.gameway.domain.usecase.GetLevelUseCase
 import com.gameway.domain.usecase.SaveProgressUseCase
 import com.gameway.domain.usecase.SaveScoreUseCase
@@ -27,13 +29,15 @@ data class GameUiState(
     val boss: com.gameway.domain.model.Boss? = null,
     val projectiles: List<com.gameway.domain.model.Projectile> = emptyList(),
     val survivalTime: Float = 0f,
-    val screenShakeIntensity: Float = 0f
+    val screenShakeIntensity: Float = 0f,
+    val equippedSkin: Skin? = null
 )
 
 class GameViewModel(
     private val getLevelUseCase: GetLevelUseCase,
     private val saveProgressUseCase: SaveProgressUseCase,
     private val saveScoreUseCase: SaveScoreUseCase,
+    private val skinRepository: SkinRepository,
     private val gameEngine: GameEngine = GameEngine(saveScoreUseCase)
 ) : ViewModel() {
     
@@ -46,11 +50,20 @@ class GameViewModel(
     fun loadLevel(chapterId: Int, levelNumber: Int, characterType: CharacterType) {
         viewModelScope.launch {
             val level = getLevelUseCase(chapterId, levelNumber)
-            gameEngine.startLevel(level, characterType)
+            val equipped = skinRepository.getEquippedSkin()
+            gameEngine.startLevel(
+                newLevel = level,
+                characterType = characterType,
+                bossLevel = level.boss,
+                chapterNum = chapterId,
+                levelNum = levelNumber
+            )
             _uiState.value = _uiState.value.copy(
-                chapterId = chapterId, 
-                levelNumber = levelNumber, 
+                chapterId = chapterId,
+                levelNumber = levelNumber,
                 level = level,
+                boss = level.boss,
+                equippedSkin = equipped,
                 gameState = GameState.Countdown
             )
             startGameLoop()

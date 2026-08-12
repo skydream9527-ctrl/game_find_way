@@ -29,7 +29,8 @@ fun MainMenuScreen(
     onNavigateToLeaderboard: () -> Unit,
     onNavigateToFriend: () -> Unit,
     onNavigateToMatch: () -> Unit,
-    onNavigateToSkinStore: () -> Unit
+    onNavigateToSkinStore: () -> Unit,
+    onNavigateToSettings: () -> Unit
 ) {
     Box(
         modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A237E), Color(0xFF4A148C)))),
@@ -98,7 +99,7 @@ fun MainMenuScreen(
             Spacer(modifier = Modifier.height(16.dp))
             
             Button(
-                onClick = {},
+                onClick = onNavigateToSettings,
                 modifier = Modifier.fillMaxWidth(0.7f).height(40.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.1f))
             ) { Text("设置", fontSize = 14.sp, color = Color.White) }

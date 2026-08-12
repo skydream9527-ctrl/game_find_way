@@ -18,9 +18,9 @@ class SkinStoreManager(
         val playerCoins = skinRepository.getPlayerCoins()
         if (playerCoins < skin.price) return PurchaseResult.NOT_ENOUGH_COINS
 
-        skinRepository.deductCoins(skin.price)
-        skinRepository.purchaseSkin(skinId)
-        return PurchaseResult.SUCCESS
+        // 原子地扣幣 + 加皮膚，避免先前「扣幣後再加皮膚」之間的競態
+        val success = skinRepository.purchaseSkinWithCoins(skinId, skin.price)
+        return if (success) PurchaseResult.SUCCESS else PurchaseResult.PAYMENT_FAILED
     }
 
     suspend fun purchaseWithRMB(skinId: String): PurchaseResult {

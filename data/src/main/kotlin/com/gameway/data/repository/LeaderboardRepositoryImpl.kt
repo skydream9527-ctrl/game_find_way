@@ -30,23 +30,32 @@ class LeaderboardRepositoryImpl(
 
     override suspend fun saveScore(entry: LeaderboardEntry) {
         dataStore.edit { prefs ->
+            // totalPlayTime/totalDeaths 為跨場次累積統計，從 prefs 帶入 entry，
+            // 避免呼叫端傳 0 進來時排行榜顯示永遠為 0
+            val accumulatedPlayTime = prefs[Keys.TOTAL_PLAY_TIME] ?: 0L
+            val accumulatedDeaths = prefs[Keys.TOTAL_DEATHS] ?: 0
+            val entryWithAccumulated = entry.copy(
+                totalPlayTime = accumulatedPlayTime,
+                totalDeaths = accumulatedDeaths
+            )
+
             val currentEntries = getLeaderboardFromPrefs(prefs).toMutableList()
-            currentEntries.add(entry)
+            currentEntries.add(entryWithAccumulated)
             currentEntries.sortByDescending { it.highScore }
             val top10 = currentEntries.take(10)
 
             prefs[Keys.LEADERBOARD] = Json.encodeToString(top10)
 
             val currentBest = getPersonalBestFromPrefs(prefs)
-            if (currentBest == null || entry.highScore > currentBest.highScore) {
-                prefs[Keys.PERSONAL_BEST] = Json.encodeToString(entry)
+            if (currentBest == null || entryWithAccumulated.highScore > currentBest.highScore) {
+                prefs[Keys.PERSONAL_BEST] = Json.encodeToString(entryWithAccumulated)
             }
 
-            if (entry.highestChapter > (prefs[Keys.HIGHEST_CHAPTER] ?: 0)) {
-                prefs[Keys.HIGHEST_CHAPTER] = entry.highestChapter
+            if (entryWithAccumulated.highestChapter > (prefs[Keys.HIGHEST_CHAPTER] ?: 0)) {
+                prefs[Keys.HIGHEST_CHAPTER] = entryWithAccumulated.highestChapter
             }
-            if (entry.highestLevel > (prefs[Keys.HIGHEST_LEVEL] ?: 0)) {
-                prefs[Keys.HIGHEST_LEVEL] = entry.highestLevel
+            if (entryWithAccumulated.highestLevel > (prefs[Keys.HIGHEST_LEVEL] ?: 0)) {
+                prefs[Keys.HIGHEST_LEVEL] = entryWithAccumulated.highestLevel
             }
         }
     }

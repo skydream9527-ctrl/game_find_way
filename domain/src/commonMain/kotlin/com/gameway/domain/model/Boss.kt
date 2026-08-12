@@ -1,5 +1,7 @@
 package com.gameway.domain.model
 
+import com.gameway.core.GameConstants
+
 data class Boss(
     val id: Int,
     val config: BossConfig,

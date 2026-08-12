@@ -58,7 +58,7 @@ fun CreateMatchDialog(
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text("取消") }
-                    Button(onClick = { selectedFriend?.let { onCreateMatch(it.id, it.playerName, chapter.toIntOrNull() ?: 1, level.toIntOrNull() ?: 1) } }, enabled = selectedFriend != null) { Text("发起") }
+                    Button(onClick = { selectedFriend?.let { onCreateMatch(it.playerId, it.playerName, chapter.toIntOrNull() ?: 1, level.toIntOrNull() ?: 1) } }, enabled = selectedFriend != null) { Text("发起") }
                 }
             }
         }

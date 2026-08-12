@@ -18,9 +18,13 @@ import com.gameway.domain.model.Match
 @Composable
 fun MatchScreen(
     viewModel: MatchViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onStartMatchGame: (Match) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // 從 Game 畫面返回時重新載入對戰清單
+    LaunchedEffect(Unit) { viewModel.loadMatches() }
 
     Scaffold(
         topBar = {
@@ -72,7 +76,18 @@ fun MatchScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         items(uiState.activeMatches) { match ->
-                            ActiveMatchItem(match = match, currentPlayerId = uiState.currentPlayerId)
+                            ActiveMatchItem(
+                                match = match,
+                                currentPlayerId = uiState.currentPlayerId,
+                                onSubmitScore = { startedMatch ->
+                                    viewModel.setActiveMatch(startedMatch.id)
+                                    onStartMatchGame(startedMatch)
+                                },
+                                onSubmitPersonalBest = {
+                                    viewModel.setActiveMatch(match.id)
+                                    viewModel.submitActiveMatchWithPersonalBest()
+                                }
+                            )
                         }
                     }
 
@@ -124,7 +139,12 @@ private fun PendingMatchItem(match: Match, onAccept: () -> Unit, onReject: () ->
 }
 
 @Composable
-private fun ActiveMatchItem(match: Match, currentPlayerId: String) {
+private fun ActiveMatchItem(
+    match: Match,
+    currentPlayerId: String,
+    onSubmitScore: (Match) -> Unit,
+    onSubmitPersonalBest: () -> Unit
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("vs ${if (currentPlayerId == match.challengerId) match.challengedName else match.challengerName}", fontWeight = FontWeight.Bold)
@@ -133,6 +153,17 @@ private fun ActiveMatchItem(match: Match, currentPlayerId: String) {
             val myScore = if (currentPlayerId == match.challengerId) match.challengerScore else match.challengedScore
             val opponentScore = if (currentPlayerId == match.challengerId) match.challengedScore else match.challengerScore
             Text("你: ${myScore}分 vs 对手: ${opponentScore}分", fontSize = 14.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // 進入對應關卡遊玩（玩完後返回此畫面）
+                Button(onClick = { onSubmitScore(match) }, modifier = Modifier.weight(1f)) {
+                    Text("開始挑戰")
+                }
+                // 玩家通關返回後，用個人最佳成績提交對戰分數
+                OutlinedButton(onClick = onSubmitPersonalBest, modifier = Modifier.weight(1f)) {
+                    Text("提交成績")
+                }
+            }
         }
     }
 }

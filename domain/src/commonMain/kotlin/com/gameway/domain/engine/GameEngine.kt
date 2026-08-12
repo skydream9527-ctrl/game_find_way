@@ -1,7 +1,6 @@
 package com.gameway.domain.engine
 
 import com.gameway.core.GameConstants
-import com.gameway.data.audio.BGMManager
 import com.gameway.domain.model.ActivePowerUp
 import com.gameway.domain.model.Boss
 import com.gameway.domain.model.Character
@@ -21,10 +20,10 @@ import kotlinx.coroutines.launch
 class GameEngine(
     private val saveScoreUseCase: SaveScoreUseCase,
     private val soundManager: SoundManager = SoundManager(),
-    private val soundPlayer: SoundPlayer? = null
+    private val soundPlayer: SoundPlayer? = null,
+    private val bgmManager: BGMController? = null
 ) {
     
-    private val bgmManager = BGMManager()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var gameState: GameState = GameState.Loading
     private var character: Character = Character.createDefault()
@@ -40,6 +39,9 @@ class GameEngine(
     private var chapter: Int = 1
     private var levelNumber: Int = 1
     private var screenShakeIntensity = 0f
+    // 本局累積統計，供 SaveScoreUseCase 寫入 LeaderboardRepository 的累積值
+    private var sessionPlayTimeMs: Long = 0L
+    private var sessionDeaths: Int = 0
     
     fun startLevel(newLevel: Level, characterType: CharacterType = CharacterType.CAT, bossLevel: Boss? = null, chapterNum: Int = 1, levelNum: Int = 1) {
         level = newLevel
@@ -55,6 +57,8 @@ class GameEngine(
         boss = bossLevel
         chapter = chapterNum
         levelNumber = levelNum
+        sessionPlayTimeMs = 0L
+        sessionDeaths = 0
         gameState = GameState.Countdown
         countdownEnd = System.currentTimeMillis() + GameConstants.COUNTDOWN_DURATION
         lastUpdateTime = System.currentTimeMillis()
@@ -74,15 +78,15 @@ class GameEngine(
                 if (currentTime >= countdownEnd) {
                     gameState = if (boss != null) GameState.BossActive(0f) else GameState.Playing
                 }
-                bgmManager.onGameStateChanged(gameState)
+                bgmManager?.onGameStateChanged(gameState)
             }
             is GameState.Playing -> {
                 updateGame(deltaTime, currentTime)
-                bgmManager.onGameStateChanged(gameState)
+                bgmManager?.onGameStateChanged(gameState)
             }
             is GameState.BossActive -> {
                 updateBossBattle(deltaTime.toFloat())
-                bgmManager.onGameStateChanged(gameState)
+                bgmManager?.onGameStateChanged(gameState)
             }
             else -> {}
         }
@@ -92,7 +96,10 @@ class GameEngine(
     
     private fun updateGame(deltaTime: Long, currentTime: Long) {
         val currentLevel = level ?: return
-        
+
+        // 累積本局遊玩時間（毫秒）
+        sessionPlayTimeMs += deltaTime
+
         previousGrounded = character.isGrounded
         character = PhysicsSystem.update(character, deltaTime)
         scrollX = character.position.x - GameConstants.SCROLL_OFFSET
@@ -123,6 +130,7 @@ class GameEngine(
                         GameState.Playing
                     } else {
                         soundManager.play(GameSound.FAIL, soundPlayer)
+                        sessionDeaths++
                         GameState.Failed("撞到平台侧面")
                     }
                 }
@@ -146,10 +154,12 @@ class GameEngine(
                         GameState.Playing
                     } else {
                         soundManager.play(GameSound.FAIL, soundPlayer)
+                        sessionDeaths++
                         GameState.Failed("掉落屏幕")
                     }
                 }
-                CollisionResult.NoCollision -> {}
+                CollisionResult.None -> {}
+                is CollisionResult.Hit -> {}
             }
         }
         
@@ -157,7 +167,15 @@ class GameEngine(
         if (lastPlatform != null && character.position.x > lastPlatform.x + lastPlatform.width) {
             soundManager.play(GameSound.COMPLETE, soundPlayer)
             gameState = GameState.Completed(score, character.coinsCollected)
-            scope.launch { saveScoreUseCase(score, chapter, levelNumber) }
+            scope.launch {
+                saveScoreUseCase(
+                    score = score,
+                    chapter = chapter,
+                    level = levelNumber,
+                    sessionPlayTimeMs = sessionPlayTimeMs,
+                    sessionDeaths = sessionDeaths
+                )
+            }
         }
     }
 
@@ -165,10 +183,19 @@ class GameEngine(
         val currentBoss = boss ?: return
 
         survivalTime += deltaTime
+        // Boss 戰的 deltaTime 單位為秒，轉毫秒累積到本局遊玩時間
+        sessionPlayTimeMs += (deltaTime * 1000f).toLong()
 
         val bossResult = BossEngine.update(currentBoss, character, deltaTime)
         boss = bossResult.boss
-        projectiles = bossResult.projectiles
+        // 累加新投射物，並更新既有投射物位置；移除超出邊界的
+        val frameScale = deltaTime * 60f
+        projectiles = (projectiles + bossResult.projectiles)
+            .map { it.copy(position = it.position + it.velocity * frameScale) }
+            .filter { p ->
+                p.position.x in -100f..GameConstants.GAME_WORLD_WIDTH + 100f &&
+                p.position.y in -100f..GameConstants.GAME_WORLD_HEIGHT + 100f
+            }
 
         val collision = CollisionDetector.checkBossCollisions(
             character,
@@ -186,6 +213,7 @@ class GameEngine(
                 triggerScreenShake(20f)
                 if (character.health <= 0) {
                     soundManager.play(GameSound.FAIL, soundPlayer)
+                    sessionDeaths++
                     gameState = GameState.Failed("被Boss攻击命中！")
                     return
                 }
@@ -196,7 +224,15 @@ class GameEngine(
             triggerScreenShake(10f)
             soundManager.play(GameSound.COMPLETE, soundPlayer)
             gameState = GameState.Completed(score, character.coinsCollected)
-            scope.launch { saveScoreUseCase(score, chapter, levelNumber) }
+            scope.launch {
+                saveScoreUseCase(
+                    score = score,
+                    chapter = chapter,
+                    level = levelNumber,
+                    sessionPlayTimeMs = sessionPlayTimeMs,
+                    sessionDeaths = sessionDeaths
+                )
+            }
             return
         }
 
@@ -219,24 +255,24 @@ class GameEngine(
     fun pause() {
         if (gameState is GameState.Playing) {
             gameState = GameState.Paused
-            bgmManager.onGameStateChanged(gameState)
+            bgmManager?.onGameStateChanged(gameState)
         }
     }
-    
+
     fun resume() {
         if (gameState is GameState.Paused) {
             gameState = GameState.Playing
             lastUpdateTime = System.currentTimeMillis()
-            bgmManager.onGameStateChanged(gameState)
+            bgmManager?.onGameStateChanged(gameState)
         }
     }
     
     fun restart() {
-        level?.let { startLevel(it, character.type) }
+        level?.let { startLevel(it, character.type, boss, chapter, levelNumber) }
     }
     
     fun setDifficulty(difficulty: Difficulty) {
-        bgmManager.setDifficulty(difficulty)
+        bgmManager?.setDifficulty(difficulty)
     }
     
     fun getCharacter(): Character = character
