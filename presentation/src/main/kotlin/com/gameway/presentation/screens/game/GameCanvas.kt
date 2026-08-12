@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
@@ -46,15 +48,35 @@ fun GameCanvas(viewModel: GameViewModel) {
         }
     }
 
-    val (shakeX, shakeY) = screenShakeController.update()
+    var shakeOffset by remember { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val (sx, sy) = screenShakeController.update()
+            if (sx != 0f || sy != 0f) {
+                shakeOffset = Offset(sx, sy)
+            }
+        }
+    }
 
     if (level == null) return
 
-    val chapter = Chapter.getAllChapters().find { it.id == level.chapterId } ?: Chapter.getAllChapters().first()
+    val chapter = remember(level.chapterId) {
+        Chapter.getAllChapters().find { it.id == level.chapterId } ?: Chapter.getAllChapters().first()
+    }
     val theme = chapter.theme
 
+    val emojiPaint = remember { Paint().apply { textAlign = Paint.Align.CENTER } }
+    val timerPaint = remember {
+        Paint().apply {
+            textSize = 32f
+            color = android.graphics.Color.WHITE
+            textAlign = Paint.Align.CENTER
+            setShadowLayer(4f, 2f, 2f, android.graphics.Color.BLACK)
+        }
+    }
+
     Canvas(
-        modifier = Modifier.fillMaxSize().offset(x = shakeX.dp, y = shakeY.dp).pointerInput(Unit) {
+        modifier = Modifier.fillMaxSize().offset(x = shakeOffset.x.dp, y = shakeOffset.y.dp).pointerInput(Unit) {
             detectTapGestures(
                 onTap = { viewModel.onTap() }
             )
@@ -129,16 +151,17 @@ fun GameCanvas(viewModel: GameViewModel) {
             screenX = charScreenX,
             screenY = charScreenY,
             scale = scale,
-            animationFrame = uiState.animationFrame
+            animationFrame = uiState.animationFrame,
+            emojiPaint = emojiPaint
         )
-        
+
         if (level.type == LevelType.BOSS && boss != null) {
-            drawBoss(boss, viewportX, scale, offsetX, offsetY)
+            drawBoss(boss, viewportX, scale, offsetX, offsetY, emojiPaint)
             drawProjectiles(uiState.projectiles, viewportX, scale, offsetX, offsetY)
             if (boss.laserActive) {
                 drawLaser(boss.position, boss.laserAngle, viewportX, scale, offsetX, offsetY)
             }
-            drawSurvivalTimer(uiState.survivalTime, GameConstants.BOSS_SURVIVAL_TIME)
+            drawSurvivalTimer(uiState.survivalTime, GameConstants.BOSS_SURVIVAL_TIME, timerPaint)
             drawBossHealthBar(uiState.survivalTime, GameConstants.BOSS_SURVIVAL_TIME, scale)
         }
     }
@@ -158,7 +181,8 @@ private fun DrawScope.drawCharacterWithAnimation(
     screenX: Float,
     screenY: Float,
     scale: Float,
-    animationFrame: Int
+    animationFrame: Int,
+    emojiPaint: Paint
 ) {
     val legAngle = if (character.state == CharacterState.RUNNING) {
         val cycle = (animationFrame % 8) / 8f
@@ -183,14 +207,12 @@ private fun DrawScope.drawCharacterWithAnimation(
 
     // 若有已裝備皮膚，用 emoji 取代身體/頭部繪製
     if (skinEmoji != null) {
+        emojiPaint.textSize = 50f * scale
         drawContext.canvas.nativeCanvas.drawText(
             skinEmoji,
             screenX,
             screenY - 5f * scale,
-            Paint().apply {
-                textSize = 50f * scale
-                textAlign = Paint.Align.CENTER
-            }
+            emojiPaint
         )
     } else {
         drawCircle(bodyColor, radius = 20f * scale, center = Offset(screenX, screenY - 15f * scale))
@@ -208,7 +230,7 @@ private fun DrawScope.drawCharacterWithAnimation(
     drawLine(legColor, rightLegStart, rightLegEnd, strokeWidth = 6f * scale)
 }
 
-private fun DrawScope.drawBoss(boss: Boss, viewportX: Float, scale: Float, offsetX: Float, offsetY: Float) {
+private fun DrawScope.drawBoss(boss: Boss, viewportX: Float, scale: Float, offsetX: Float, offsetY: Float, emojiPaint: Paint) {
     val screenX = (boss.position.x - viewportX) * scale + offsetX
     val screenY = boss.position.y * scale + offsetY
 
@@ -250,10 +272,8 @@ private fun DrawScope.drawBoss(boss: Boss, viewportX: Float, scale: Float, offse
         boss.config.emoji,
         screenX,
         screenY,
-        Paint().apply {
+        emojiPaint.apply {
             textSize = 60f * scale
-            textAlign = Paint.Align.CENTER
-            // APPEARING 狀態閃爍透明度
             alpha = if (boss.state == BossState.APPEARING) 180 else 255
         }
     )
@@ -301,7 +321,7 @@ private fun DrawScope.drawLaser(bossPosition: com.gameway.domain.model.Vector2, 
     drawLine(Color.Yellow.copy(alpha = 0.5f), Offset(startX, startY), Offset(endX, endY), strokeWidth = 16f * scale, cap = StrokeCap.Round)
 }
 
-private fun DrawScope.drawSurvivalTimer(currentTime: Float, totalTime: Float) {
+private fun DrawScope.drawSurvivalTimer(currentTime: Float, totalTime: Float, paint: Paint) {
     val remaining = (totalTime - currentTime).coerceAtLeast(0f)
     val text = "存活时间: ${remaining.toInt()}秒"
 
@@ -309,11 +329,6 @@ private fun DrawScope.drawSurvivalTimer(currentTime: Float, totalTime: Float) {
         text,
         size.width / 2,
         50f,
-        Paint().apply {
-            textSize = 32f
-            color = android.graphics.Color.WHITE
-            textAlign = Paint.Align.CENTER
-            setShadowLayer(4f, 2f, 2f, android.graphics.Color.BLACK)
-        }
+        paint
     )
 }

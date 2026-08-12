@@ -8,5 +8,6 @@ interface LeaderboardRepository {
     suspend fun getPersonalBest(): LeaderboardEntry?
     suspend fun updatePlayTime(additionalTime: Long)
     suspend fun incrementDeaths()
+    suspend fun incrementDeaths(by: Int)
     suspend fun clearLeaderboard()
 }

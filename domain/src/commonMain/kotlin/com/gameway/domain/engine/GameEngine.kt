@@ -15,6 +15,7 @@ import com.gameway.domain.usecase.SaveScoreUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class GameEngine(
@@ -24,8 +25,9 @@ class GameEngine(
     private val bgmManager: BGMController? = null
 ) {
     
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var gameState: GameState = GameState.Loading
+    private var previousBgmState: GameState? = null
     private var character: Character = Character.createDefault()
     private var level: Level? = null
     private var scrollX: Float = 0f
@@ -59,6 +61,7 @@ class GameEngine(
         levelNumber = levelNum
         sessionPlayTimeMs = 0L
         sessionDeaths = 0
+        previousBgmState = null
         gameState = GameState.Countdown
         countdownEnd = System.currentTimeMillis() + GameConstants.COUNTDOWN_DURATION
         lastUpdateTime = System.currentTimeMillis()
@@ -78,19 +81,18 @@ class GameEngine(
                 if (currentTime >= countdownEnd) {
                     gameState = if (boss != null) GameState.BossActive(0f) else GameState.Playing
                 }
-                bgmManager?.onGameStateChanged(gameState)
             }
             is GameState.Playing -> {
                 updateGame(deltaTime, currentTime)
-                bgmManager?.onGameStateChanged(gameState)
             }
             is GameState.BossActive -> {
                 updateBossBattle(deltaTime.toFloat())
-                bgmManager?.onGameStateChanged(gameState)
             }
             else -> {}
         }
-        
+
+        notifyBgmStateChanged()
+
         return gameState
     }
     
@@ -255,7 +257,7 @@ class GameEngine(
     fun pause() {
         if (gameState is GameState.Playing) {
             gameState = GameState.Paused
-            bgmManager?.onGameStateChanged(gameState)
+            notifyBgmStateChanged()
         }
     }
 
@@ -263,7 +265,7 @@ class GameEngine(
         if (gameState is GameState.Paused) {
             gameState = GameState.Playing
             lastUpdateTime = System.currentTimeMillis()
-            bgmManager?.onGameStateChanged(gameState)
+            notifyBgmStateChanged()
         }
     }
     
@@ -295,5 +297,17 @@ class GameEngine(
         } else {
             screenShakeIntensity = 0f
         }
+    }
+
+    private fun notifyBgmStateChanged() {
+        if (previousBgmState != gameState) {
+            previousBgmState = gameState
+            bgmManager?.onGameStateChanged(gameState)
+        }
+    }
+
+    fun release() {
+        scope.cancel()
+        bgmManager?.release()
     }
 }

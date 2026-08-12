@@ -35,5 +35,8 @@ class BGMManager(
 
     override fun release() {
         bgmPlayer.stop()
+        if (bgmPlayer is ProceduralBGMPlayer) {
+            bgmPlayer.release()
+        }
     }
 }

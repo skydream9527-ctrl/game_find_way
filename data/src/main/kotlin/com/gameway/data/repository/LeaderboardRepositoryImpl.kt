@@ -79,12 +79,14 @@ class LeaderboardRepositoryImpl(
         }
     }
 
-    override suspend fun incrementDeaths() {
+    override suspend fun incrementDeaths(by: Int) {
         dataStore.edit { prefs ->
             val current = prefs[Keys.TOTAL_DEATHS] ?: 0
-            prefs[Keys.TOTAL_DEATHS] = current + 1
+            prefs[Keys.TOTAL_DEATHS] = current + by
         }
     }
+
+    override suspend fun incrementDeaths() = incrementDeaths(1)
 
     override suspend fun clearLeaderboard() {
         dataStore.edit { it.clear() }

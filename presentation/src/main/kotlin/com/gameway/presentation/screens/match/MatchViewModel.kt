@@ -13,6 +13,7 @@ import com.gameway.domain.usecase.SubmitScoreUseCase
 import com.gameway.domain.engine.MatchManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class MatchUiState(
@@ -24,7 +25,8 @@ data class MatchUiState(
     val isLoading: Boolean = false,
     val showCreateDialog: Boolean = false,
     val matchResult: MatchResult? = null,
-    val activeMatchId: String? = null
+    val activeMatchId: String? = null,
+    val error: String? = null
 )
 
 class MatchViewModel(
@@ -37,7 +39,7 @@ class MatchViewModel(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MatchUiState())
-    val uiState: StateFlow<MatchUiState> = _uiState
+    val uiState: StateFlow<MatchUiState> = _uiState.asStateFlow()
 
     init {
         loadMatches()
@@ -45,16 +47,20 @@ class MatchViewModel(
 
     fun loadMatches() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
-            val pending = matchManager.getPendingMatches(_uiState.value.currentPlayerId)
-            val active = matchManager.getActiveMatches()
-            val friends = getFriendsUseCase()
-            _uiState.value = _uiState.value.copy(
-                pendingMatches = pending,
-                activeMatches = active,
-                friends = friends,
-                isLoading = false
-            )
+            try {
+                _uiState.value = _uiState.value.copy(isLoading = true)
+                val pending = matchManager.getPendingMatches(_uiState.value.currentPlayerId)
+                val active = matchManager.getActiveMatches()
+                val friends = getFriendsUseCase()
+                _uiState.value = _uiState.value.copy(
+                    pendingMatches = pending,
+                    activeMatches = active,
+                    friends = friends,
+                    isLoading = false
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(isLoading = false, error = "加载失败")
+            }
         }
     }
 
@@ -68,37 +74,53 @@ class MatchViewModel(
 
     fun createMatch(challengedId: String, challengedName: String, chapter: Int, level: Int) {
         viewModelScope.launch {
-            createMatchUseCase(
-                challengerId = _uiState.value.currentPlayerId,
-                challengerName = _uiState.value.currentPlayerName,
-                challengedId = challengedId,
-                challengedName = challengedName,
-                chapter = chapter,
-                level = level
-            )
-            hideCreateDialog()
+            try {
+                createMatchUseCase(
+                    challengerId = _uiState.value.currentPlayerId,
+                    challengerName = _uiState.value.currentPlayerName,
+                    challengedId = challengedId,
+                    challengedName = challengedName,
+                    chapter = chapter,
+                    level = level
+                )
+                hideCreateDialog()
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadMatches()
         }
     }
 
     fun acceptMatch(matchId: String) {
         viewModelScope.launch {
-            acceptMatchUseCase(matchId)
+            try {
+                acceptMatchUseCase(matchId)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadMatches()
         }
     }
 
     fun rejectMatch(matchId: String) {
         viewModelScope.launch {
-            acceptMatchUseCase.reject(matchId)
+            try {
+                acceptMatchUseCase.reject(matchId)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadMatches()
         }
     }
 
     fun submitScore(matchId: String, score: Int) {
         viewModelScope.launch {
-            val result = submitScoreUseCase(matchId, _uiState.value.currentPlayerId, score)
-            _uiState.value = _uiState.value.copy(matchResult = result, activeMatchId = null)
+            try {
+                val result = submitScoreUseCase(matchId, _uiState.value.currentPlayerId, score)
+                _uiState.value = _uiState.value.copy(matchResult = result, activeMatchId = null)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadMatches()
         }
     }
@@ -119,10 +141,14 @@ class MatchViewModel(
     fun submitActiveMatchWithPersonalBest() {
         val matchId = _uiState.value.activeMatchId ?: return
         viewModelScope.launch {
-            val best = getLeaderboardUseCase.getPersonalBest()
-            val score = best?.score ?: 0
-            val result = submitScoreUseCase(matchId, _uiState.value.currentPlayerId, score)
-            _uiState.value = _uiState.value.copy(matchResult = result, activeMatchId = null)
+            try {
+                val best = getLeaderboardUseCase.getPersonalBest()
+                val score = best?.score ?: 0
+                val result = submitScoreUseCase(matchId, _uiState.value.currentPlayerId, score)
+                _uiState.value = _uiState.value.copy(matchResult = result, activeMatchId = null)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadMatches()
         }
     }

@@ -21,7 +21,9 @@ class SaveScoreUseCase(
         if (sessionPlayTimeMs > 0L) {
             repository.updatePlayTime(sessionPlayTimeMs)
         }
-        repeat(sessionDeaths) { repository.incrementDeaths() }
+        if (sessionDeaths > 0) {
+            repository.incrementDeaths(sessionDeaths)
+        }
 
         // 從設定檔讀取玩家名稱，避免硬編碼 "Player"
         val playerName = settingsRepository.getSettings().getOrNull()?.playerName ?: "玩家"

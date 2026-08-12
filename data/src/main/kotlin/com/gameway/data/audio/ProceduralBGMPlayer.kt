@@ -10,8 +10,8 @@ class ProceduralBGMPlayer : BGMPlayer {
     private val oscillator = Oscillator()
     private var currentJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private var volume = 1.0f
-    private var isPaused = false
+    @Volatile private var volume = 1.0f
+    @Volatile private var isPaused = false
 
     private val difficultyPatterns = mapOf(
         Difficulty.EASY to BGMPattern.EASY,
@@ -41,7 +41,7 @@ class ProceduralBGMPlayer : BGMPlayer {
         }
     }
 
-    private fun playNote(note: Note) {
+    private suspend fun playNote(note: Note) {
         val buffer = oscillator.generateTone(note.frequency, note.durationMs, volume)
         val audioTrack = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
@@ -57,13 +57,15 @@ class ProceduralBGMPlayer : BGMPlayer {
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
 
-        audioTrack.write(buffer, 0, buffer.size)
-        audioTrack.play()
-
-        Thread.sleep(note.durationMs.toLong())
-        audioTrack.stop()
-        audioTrack.release()
-        oscillator.reset()
+        try {
+            audioTrack.write(buffer, 0, buffer.size)
+            audioTrack.play()
+            delay(note.durationMs.toLong())
+        } finally {
+            audioTrack.stop()
+            audioTrack.release()
+            oscillator.reset()
+        }
     }
 
     override fun stop() {
@@ -84,5 +86,10 @@ class ProceduralBGMPlayer : BGMPlayer {
 
     override fun setVolume(volume: Float) {
         this.volume = volume.coerceIn(0f, 1f)
+    }
+
+    fun release() {
+        stop()
+        scope.cancel()
     }
 }

@@ -16,6 +16,7 @@ class AndroidSoundPlayer(context: Context) : SoundPlayer {
     private val sampleRate = 44100
     private var volume: Float = 1.0f
     private var muted: Boolean = false
+    private val soundCache = java.util.concurrent.ConcurrentHashMap<GameSound, ByteArray>()
 
     private val soundSpecs: Map<GameSound, SoundSpec> = mapOf(
         GameSound.JUMP to SoundSpec(frequency = 660f, endFrequency = 990f, durationMs = 120, waveform = Waveform.SINE),
@@ -30,7 +31,7 @@ class AndroidSoundPlayer(context: Context) : SoundPlayer {
     override fun play(sound: GameSound) {
         if (muted) return
         val spec = soundSpecs[sound] ?: return
-        val buffer = synthesize(spec)
+        val buffer = soundCache.getOrPut(sound) { synthesize(spec) }
         playBuffer(buffer)
     }
 

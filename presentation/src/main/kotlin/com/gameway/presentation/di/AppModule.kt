@@ -49,9 +49,9 @@ val dataModule = module {
     single<GameProgressRepository> { GameProgressRepositoryImpl(get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
     single<LeaderboardRepository> { LeaderboardRepositoryImpl(get()) }
-    factory<FriendRepository> { FriendRepositoryImpl(get()) }
-    factory<MatchRepository> { MatchRepositoryImpl(get()) }
-    factory<SkinRepository> { SkinRepositoryImpl(get(), get()) }
+    single<FriendRepository> { FriendRepositoryImpl(get()) }
+    single<MatchRepository> { MatchRepositoryImpl(get()) }
+    single<SkinRepository> { SkinRepositoryImpl(get(), get()) }
     single<BGMController> { BGMManager() }
     single<SoundPlayer> { AndroidSoundPlayer(get()) }
 }
@@ -77,12 +77,12 @@ val domainModule = module {
 
 val presentationModule = module {
     viewModel { GameViewModel(get(), get(), get(), get(), GameEngine(get(), soundPlayer = get(), bgmManager = get())) }
-    factory { LeaderboardViewModel(get()) }
-    factory { ChapterSelectViewModel(get()) }
-    factory { LevelSelectViewModel(get()) }
-    factory { FriendViewModel(get(), get(), get(), get()) }
-    factory { MatchViewModel(get(), get(), get(), get(), get(), get()) }
-    factory { SkinStoreViewModel(get(), get(), get()) }
-    factory { StatsViewModel(get(), get()) }
+    viewModel { LeaderboardViewModel(get()) }
+    viewModel { ChapterSelectViewModel(get()) }
+    viewModel { LevelSelectViewModel(get()) }
+    viewModel { FriendViewModel(get(), get(), get(), get()) }
+    viewModel { MatchViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { SkinStoreViewModel(get(), get(), get()) }
+    viewModel { StatsViewModel(get(), get()) }
     viewModel { SettingsViewModel(get()) }
 }

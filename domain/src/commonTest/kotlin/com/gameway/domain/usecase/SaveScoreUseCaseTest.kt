@@ -14,14 +14,19 @@ class SaveScoreUseCaseTest {
     @Test
     fun `invoke writes sessionPlayTime and sessionDeaths to repository`() = runBlocking {
         var totalPlayTimeWrites = 0L
-        var deathIncrements = 0
+        var deathIncrementTotal = 0
+        var deathIncrementCalls = 0
         var savedEntry: LeaderboardEntry? = null
         val leaderboardRepo = object : LeaderboardRepository {
             override suspend fun saveScore(entry: LeaderboardEntry) { savedEntry = entry }
             override suspend fun getLeaderboard(limit: Int) = emptyList<LeaderboardEntry>()
             override suspend fun getPersonalBest(): LeaderboardEntry? = null
             override suspend fun updatePlayTime(additionalTime: Long) { totalPlayTimeWrites += additionalTime }
-            override suspend fun incrementDeaths() { deathIncrements++ }
+            override suspend fun incrementDeaths(by: Int) {
+                deathIncrementTotal += by
+                deathIncrementCalls++
+            }
+            override suspend fun incrementDeaths() = incrementDeaths(1)
             override suspend fun clearLeaderboard() {}
         }
         val settingsRepo = object : SettingsRepository {
@@ -42,7 +47,8 @@ class SaveScoreUseCaseTest {
         )
 
         assertEquals(12_000L, totalPlayTimeWrites, "updatePlayTime 應被呼叫並寫入本局遊玩時間")
-        assertEquals(2, deathIncrements, "incrementDeaths 應被呼叫與 sessionDeaths 相同次數")
+        assertEquals(2, deathIncrementTotal, "incrementDeaths 應以單次呼叫累加 sessionDeaths")
+        assertEquals(1, deathIncrementCalls, "incrementDeaths 應只被呼叫一次而非逐次累加")
         assertEquals("測試玩家", result.playerName, "playerName 應從 SettingsRepository 讀取而非硬編碼")
         assertEquals(150, result.highScore)
         assertEquals(2, result.highestChapter)
@@ -54,13 +60,18 @@ class SaveScoreUseCaseTest {
     @Test
     fun `invoke with zero playTime and zero deaths does not call updatePlayTime or incrementDeaths`() = runBlocking {
         var totalPlayTimeWrites = 0L
-        var deathIncrements = 0
+        var deathIncrementTotal = 0
+        var deathIncrementCalls = 0
         val leaderboardRepo = object : LeaderboardRepository {
             override suspend fun saveScore(entry: LeaderboardEntry) {}
             override suspend fun getLeaderboard(limit: Int) = emptyList<LeaderboardEntry>()
             override suspend fun getPersonalBest(): LeaderboardEntry? = null
             override suspend fun updatePlayTime(additionalTime: Long) { totalPlayTimeWrites += additionalTime }
-            override suspend fun incrementDeaths() { deathIncrements++ }
+            override suspend fun incrementDeaths(by: Int) {
+                deathIncrementTotal += by
+                deathIncrementCalls++
+            }
+            override suspend fun incrementDeaths() = incrementDeaths(1)
             override suspend fun clearLeaderboard() {}
         }
         val settingsRepo = object : SettingsRepository {
@@ -75,6 +86,7 @@ class SaveScoreUseCaseTest {
         useCase(score = 50, chapter = 1, level = 1)
 
         assertEquals(0L, totalPlayTimeWrites, "sessionPlayTimeMs=0 時不應呼叫 updatePlayTime")
-        assertEquals(0, deathIncrements, "sessionDeaths=0 時不應呼叫 incrementDeaths")
+        assertEquals(0, deathIncrementTotal, "sessionDeaths=0 時不應呼叫 incrementDeaths")
+        assertEquals(0, deathIncrementCalls, "sessionDeaths=0 時不應呼叫 incrementDeaths")
     }
 }

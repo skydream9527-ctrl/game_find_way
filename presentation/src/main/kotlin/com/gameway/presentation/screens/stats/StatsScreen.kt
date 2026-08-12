@@ -19,8 +19,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,7 +44,8 @@ data class StatsUiState(
     val moveSpeed: Float = 1.0f,
     val totalCompleted: Int = 0,
     val totalCoins: Int = 0,
-    val unlockedSkills: Set<SkillType> = emptySet()
+    val unlockedSkills: Set<SkillType> = emptySet(),
+    val error: String? = null
 )
 
 class StatsViewModel(
@@ -58,19 +59,23 @@ class StatsViewModel(
 
     fun load() {
         viewModelScope.launch {
-            val progress = gameProgressRepository.getProgress().getOrDefault(GameProgress())
-            val stats = getCharacterStatsUseCase().getOrDefault(
-                GetCharacterStatsUseCase.statsFor(progress)
-            )
-            _uiState.value = StatsUiState(
-                isLoading = false,
-                health = stats.health,
-                jumpPower = stats.jumpPower,
-                moveSpeed = stats.moveSpeed,
-                totalCompleted = progress.completedLevels.values.sumOf { it.size },
-                totalCoins = progress.totalCoins,
-                unlockedSkills = stats.unlockedSkills
-            )
+            try {
+                val progress = gameProgressRepository.getProgress().getOrDefault(GameProgress())
+                val stats = getCharacterStatsUseCase().getOrDefault(
+                    GetCharacterStatsUseCase.statsFor(progress)
+                )
+                _uiState.value = StatsUiState(
+                    isLoading = false,
+                    health = stats.health,
+                    jumpPower = stats.jumpPower,
+                    moveSpeed = stats.moveSpeed,
+                    totalCompleted = progress.completedLevels.values.sumOf { it.size },
+                    totalCoins = progress.totalCoins,
+                    unlockedSkills = stats.unlockedSkills
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(isLoading = false, error = "加载失败")
+            }
         }
     }
 }
@@ -78,7 +83,7 @@ class StatsViewModel(
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxSize().background(Color(0xFF1A237E)), contentAlignment = Alignment.Center) {

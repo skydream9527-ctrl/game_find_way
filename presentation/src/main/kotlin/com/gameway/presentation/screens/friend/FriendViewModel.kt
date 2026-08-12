@@ -10,13 +10,15 @@ import com.gameway.domain.usecase.GetLeaderboardUseCase
 import com.gameway.domain.usecase.RemoveFriendUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class FriendUiState(
     val friends: List<Friend> = emptyList(),
     val isLoading: Boolean = false,
     val showAddDialog: Boolean = false,
-    val leaderboardEntries: List<LeaderboardEntry> = emptyList()
+    val leaderboardEntries: List<LeaderboardEntry> = emptyList(),
+    val error: String? = null
 )
 
 class FriendViewModel(
@@ -27,7 +29,7 @@ class FriendViewModel(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FriendUiState())
-    val uiState: StateFlow<FriendUiState> = _uiState
+    val uiState: StateFlow<FriendUiState> = _uiState.asStateFlow()
 
     init {
         loadFriends()
@@ -36,13 +38,17 @@ class FriendViewModel(
     fun loadFriends() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
-            val friends = getFriendsUseCase()
-            val leaderboard = getLeaderboardUseCase(20)
-            _uiState.value = FriendUiState(
-                friends = friends,
-                leaderboardEntries = leaderboard,
-                isLoading = false
-            )
+            try {
+                val friends = getFriendsUseCase()
+                val leaderboard = getLeaderboardUseCase(20)
+                _uiState.value = FriendUiState(
+                    friends = friends,
+                    leaderboardEntries = leaderboard,
+                    isLoading = false
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(isLoading = false, error = "加载失败")
+            }
         }
     }
 
@@ -56,7 +62,11 @@ class FriendViewModel(
 
     fun addFriend(playerName: String, playerId: String, note: String = "") {
         viewModelScope.launch {
-            addFriendUseCase(playerName = playerName, playerId = playerId, note = note)
+            try {
+                addFriendUseCase(playerName = playerName, playerId = playerId, note = note)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadFriends()
             hideAddDialog()
         }
@@ -64,20 +74,28 @@ class FriendViewModel(
 
     fun addFriendFromLeaderboard(entry: LeaderboardEntry) {
         viewModelScope.launch {
-            addFriendUseCase(
-                playerName = entry.playerName,
-                playerId = entry.id,
-                highScore = entry.highScore,
-                highestChapter = entry.highestChapter,
-                highestLevel = entry.highestLevel
-            )
+            try {
+                addFriendUseCase(
+                    playerName = entry.playerName,
+                    playerId = entry.id,
+                    highScore = entry.highScore,
+                    highestChapter = entry.highestChapter,
+                    highestLevel = entry.highestLevel
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadFriends()
         }
     }
 
     fun removeFriend(friendId: String) {
         viewModelScope.launch {
-            removeFriendUseCase(friendId)
+            try {
+                removeFriendUseCase(friendId)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "操作失败")
+            }
             loadFriends()
         }
     }

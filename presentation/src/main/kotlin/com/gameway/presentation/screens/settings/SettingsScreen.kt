@@ -25,7 +25,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,9 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gameway.domain.repository.GameSettings
 import com.gameway.domain.repository.SettingsRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,11 +77,17 @@ class SettingsViewModel(
 
     fun setBgmVolume(v: Float) {
         _uiState.value = _uiState.value.copy(bgmVolume = v)
+    }
+
+    fun saveBgmVolume(v: Float) {
         viewModelScope.launch { settingsRepository.updateBgmVolume(v) }
     }
 
     fun setSfxVolume(v: Float) {
         _uiState.value = _uiState.value.copy(sfxVolume = v)
+    }
+
+    fun saveSfxVolume(v: Float) {
         viewModelScope.launch { settingsRepository.updateSfxVolume(v) }
     }
 
@@ -110,7 +118,16 @@ class SettingsViewModel(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.bgmVolume) {
+        delay(500)
+        viewModel.saveBgmVolume(state.bgmVolume)
+    }
+    LaunchedEffect(state.sfxVolume) {
+        delay(500)
+        viewModel.saveSfxVolume(state.sfxVolume)
+    }
 
     Scaffold(
         topBar = {
